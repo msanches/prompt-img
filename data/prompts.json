@@ -1,0 +1,265 @@
+{
+  "defaultNegative": "blurry, low resolution, distorted anatomy, extra fingers, malformed hands, duplicate objects, watermark, unreadable text, oversaturated, plastic skin",
+  "prompts": [
+    {
+      "id": "built-0",
+      "category": "Fotorealismo",
+      "title": "Retrato editorial",
+      "description": "Avalia pele, mãos, detalhes faciais e iluminação.",
+      "positive": "A candid editorial portrait photograph of a 35-year-old Brazilian woman sitting at a sidewalk café, natural skin texture, subtle freckles, realistic hands holding a ceramic cup, 50mm lens, shallow depth of field, soft overcast daylight, documentary photography, true-to-life colors."
+    },
+    {
+      "id": "built-1",
+      "category": "Fotorealismo",
+      "title": "Produto em estúdio",
+      "description": "Avalia reflexos, materiais, sombra e fundo limpo.",
+      "positive": "High-end commercial product photography of a matte black wireless headphone set on a pale concrete pedestal, softbox lighting from the left, realistic reflections and contact shadows, seamless beige studio background, sharp focus, minimal composition, no labels, 85mm lens."
+    },
+    {
+      "id": "built-2",
+      "category": "Fotorealismo",
+      "title": "Gastronomia macro",
+      "description": "Testa textura, profundidade e objetos pequenos.",
+      "positive": "Photorealistic close-up of freshly baked sourdough bread cut in half on a rustic wooden table, visible airy crumb and crunchy crust, butter knife, linen napkin, morning side light, food photography, macro detail, natural warm tones."
+    },
+    {
+      "id": "built-3",
+      "category": "Fotorealismo",
+      "title": "Arquitetura residencial",
+      "description": "Testa linhas retas e coerência de materiais.",
+      "positive": "Professional architectural photograph of a contemporary Brazilian house with exposed concrete, vertical wooden slats, large glazing and a shallow reflecting pool, tropical garden, soft late-afternoon sunlight, 24mm tilt-shift lens, physically plausible perspective, clean geometry."
+    },
+    {
+      "id": "built-4",
+      "category": "Fotorealismo",
+      "title": "Cena noturna urbana",
+      "description": "Avalia baixa luz e controle de reflexos.",
+      "positive": "Photorealistic street photograph of a rainy São Paulo avenue at night, wet asphalt reflecting traffic lights, pedestrians carrying umbrellas, distant buses, realistic motion blur, cinematic but natural exposure, 35mm street photography, detailed urban atmosphere."
+    },
+    {
+      "id": "built-5",
+      "category": "Fotorealismo",
+      "title": "Animal em movimento",
+      "description": "Testa pelo, movimento e foco seletivo.",
+      "positive": "An ultra-realistic border collie running through a green field toward the camera, fur in motion, paws suspended in the air, sunlit grass, sharp face, realistic animal anatomy, action photography at 1/2000 second, telephoto lens, natural colors."
+    },
+    {
+      "id": "built-6",
+      "category": "Paisagens",
+      "title": "Montanhas e lago",
+      "description": "Avalia profundidade, nuvens e reflexos.",
+      "positive": "A wide photorealistic landscape of an alpine lake at sunrise, snow-covered mountain peaks reflected in still turquoise water, low mist hovering above the surface, pine forest framing both sides, natural atmospheric perspective, panoramic landscape photography."
+    },
+    {
+      "id": "built-7",
+      "category": "Paisagens",
+      "title": "Mata Atlântica",
+      "description": "Avalia vegetação brasileira e luz difusa.",
+      "positive": "Photorealistic trail through the lush Brazilian Atlantic rainforest after rain, giant ferns, mossy tree trunks, moist ground, filtered sunbeams through dense canopy, intricate leaf textures, rich but natural greens, wide-angle nature photography."
+    },
+    {
+      "id": "built-8",
+      "category": "Paisagens",
+      "title": "Praia ao entardecer",
+      "description": "Testa água, horizonte e composição.",
+      "positive": "A deserted tropical beach on the Brazilian coast at golden hour, gentle waves touching wet sand, subtle reflections, rocky headland in the distance, realistic clouds, balanced horizon, fine-grain professional landscape photography, peaceful atmosphere."
+    },
+    {
+      "id": "built-9",
+      "category": "Paisagens",
+      "title": "Deserto minimalista",
+      "description": "Avalia gradientes, textura e sombras.",
+      "positive": "A minimal cinematic landscape of rolling golden sand dunes under a pale blue sky, long curved shadows at dawn, fine sand ripples visible, single small acacia tree far on the horizon, photorealistic aerial perspective, precise geometry."
+    },
+    {
+      "id": "built-10",
+      "category": "Paisagens",
+      "title": "Cachoeira longa exposição",
+      "description": "Avalia água em movimento e vegetação.",
+      "positive": "An imposing waterfall cascading over black basalt cliffs into a forest pool, silky flowing water captured with a long exposure, wet rocks, delicate mist, dense green foliage, realistic natural colors and physically correct water flow."
+    },
+    {
+      "id": "built-11",
+      "category": "Abstrato",
+      "title": "Geometria translúcida",
+      "description": "Testa transparência, materiais e iluminação.",
+      "positive": "Abstract composition of floating translucent glass spheres and satin-finished metallic ribbons, soft lavender and teal gradients, physically based lighting, realistic refraction and soft shadows, minimalist luxury 3D render, balanced asymmetrical composition."
+    },
+    {
+      "id": "built-12",
+      "category": "Abstrato",
+      "title": "Arte generativa orgânica",
+      "description": "Testa curvas, camadas e padrões.",
+      "positive": "An abstract generative artwork made of flowing topographic contours and layered paper-cut waves, cream, midnight blue and coral color palette, intricate organic rhythm, tactile paper texture, sophisticated editorial composition, no text."
+    },
+    {
+      "id": "built-13",
+      "category": "Abstrato",
+      "title": "Partículas cósmicas",
+      "description": "Testa efeitos luminosos e escala.",
+      "positive": "Abstract macro visualization of thousands of luminous particles forming a spiraling cosmic vortex on a deep black background, electric blue and amber trails, volumetric glow, subtle depth of field, physically inspired particle simulation."
+    },
+    {
+      "id": "built-14",
+      "category": "Abstrato",
+      "title": "Brutalismo cromático",
+      "description": "Testa formas, luz dura e materiais.",
+      "positive": "Abstract brutalist sculpture made from stacked concrete blocks, a single bold vermilion sphere intersecting the structure, hard directional sunlight, dramatic shadows, minimalist gallery setting, architectural editorial rendering."
+    },
+    {
+      "id": "built-15",
+      "category": "Ilustração educacional",
+      "title": "Sistema Solar em camadas",
+      "description": "Testa precisão conceitual e identificação visual.",
+      "positive": "A scientifically informed educational illustration showing the Sun and the eight planets in order from Mercury to Neptune, arranged as a clean horizontal infographic, consistent artistic style, distinct recognizable planet appearances, dark navy background, clear visual separation, no labels, no extra planets."
+    },
+    {
+      "id": "built-16",
+      "category": "Ilustração educacional",
+      "title": "Fases da Lua",
+      "description": "Testa sequência lógica e consistência.",
+      "positive": "Educational diagram with eight accurate lunar phases arranged clockwise in a circle around an empty center, identical Moon scale throughout, dark blue background, clean vector style, high contrast, consistent illumination direction relative to the Sun, no lettering."
+    },
+    {
+      "id": "built-17",
+      "category": "Ilustração educacional",
+      "title": "Ciclo da água",
+      "description": "Testa relações entre elementos didáticos.",
+      "positive": "Colorful but scientifically accurate school textbook illustration of the water cycle: ocean, mountain, clouds, rainfall, river and plants, clear visual distinction between evaporation, condensation, precipitation and runoff using simple directional arrows, neat vector illustration, no text."
+    },
+    {
+      "id": "built-18",
+      "category": "Ilustração educacional",
+      "title": "Célula vegetal",
+      "description": "Testa objetos aninhados e anatomia científica.",
+      "positive": "Detailed isometric educational cutaway of a typical plant cell, visible cell wall, membrane, large central vacuole, nucleus, green chloroplasts, mitochondria and cytoplasm, distinct colors, clean white background, textbook illustration, no labels, realistic organelle arrangement."
+    },
+    {
+      "id": "built-19",
+      "category": "Ilustração educacional",
+      "title": "Estrutura de dados em C",
+      "description": "Testa clareza de conceitos computacionais.",
+      "positive": "Clean educational infographic illustration of a linked list in computer science: four distinct rectangular nodes arranged from left to right, each containing a data compartment and a pointer compartment, arrows connecting consecutive nodes, last pointer pointing to NULL concept indicated visually as an empty terminal, white background, modern vector graphic, no words."
+    },
+    {
+      "id": "built-20",
+      "category": "Cena complexa",
+      "title": "Sala de aula de astronomia",
+      "description": "Avalia múltiplos personagens e relações espaciais.",
+      "positive": "A modern science classroom with exactly six students using tablets, one teacher pointing at an astronomy simulation on a large wall display, a telescope standing near the window, realistic perspective, warm daylight, everyone arranged plausibly with clear separation, documentary photography."
+    },
+    {
+      "id": "built-21",
+      "category": "Cena complexa",
+      "title": "Laboratório de robótica",
+      "description": "Testa ferramentas e múltiplas ações simultâneas.",
+      "positive": "A university robotics laboratory with four students collaborating at a large workbench: one soldering a circuit board, one programming a laptop, one assembling a small robot arm and one taking notes; shelves with electronics, coherent cables and tools, realistic hands, bright overhead light, wide documentary photo."
+    },
+    {
+      "id": "built-22",
+      "category": "Cena complexa",
+      "title": "Mercado municipal",
+      "description": "Avalia multidão, objetos e profundidade.",
+      "positive": "A bustling indoor Brazilian municipal market in the morning, fruit vendors displaying oranges, mangoes and bananas, shoppers carrying baskets, a person paying at the stall, another choosing fruit, detailed tiled floor and roof structure, consistent perspective, realistic documentary photography."
+    },
+    {
+      "id": "built-23",
+      "category": "Cena complexa",
+      "title": "Observatório sob estrelas",
+      "description": "Testa iluminação difícil e cenas de muitos elementos.",
+      "positive": "An astronomical observatory on a remote hill at night, large white telescope dome with open slit, two astronomers standing beside a tripod-mounted telescope, distant mountains, clear Milky Way sky, subtle red safety lights, physically plausible night-sky exposure, cinematic photorealism."
+    },
+    {
+      "id": "built-24",
+      "category": "Tipografia",
+      "title": "Cartaz com título em português",
+      "description": "Testa acentuação, legibilidade e layout.",
+      "positive": "Design a minimalist academic conference poster with the exact headline \"ASTRONOMIA E TECNOLOGIA\" in large, perfectly legible uppercase Portuguese letters, and the subtitle \"Aprender explorando o Universo\" below it. Dark navy background, subtle star field, a realistic crescent Moon in the lower-right corner, professional typographic grid, no other text."
+    },
+    {
+      "id": "built-25",
+      "category": "Tipografia",
+      "title": "Capa de livro científico",
+      "description": "Testa hierarquia e reprodução textual.",
+      "positive": "Create a premium nonfiction book cover, portrait orientation. The exact title is \"INTELIGÊNCIA ARTIFICIAL NA EDUCAÇÃO\" and the exact subtitle is \"Perspectivas e aplicações\". Legible Brazilian Portuguese typography with accents preserved, abstract neural network illustration, elegant navy and copper palette, no extra words."
+    },
+    {
+      "id": "built-26",
+      "category": "Tipografia",
+      "title": "Sinalização de laboratório",
+      "description": "Testa texto curto com contraste elevado.",
+      "positive": "Photorealistic close-up of a clean laboratory door with one professionally printed sign reading exactly \"LABORATÓRIO DE ROBÓTICA\" in bold, perfectly spelled Portuguese uppercase lettering, brushed aluminum plate, neutral lighting, straight-on perspective, no other writing."
+    },
+    {
+      "id": "built-27",
+      "category": "Tipografia",
+      "title": "Tabela visual simples",
+      "description": "Testa números, células e consistência.",
+      "positive": "A clean editorial infographic with an exact 3-column table. Header text must be \"Modelo\", \"CFG\", \"Steps\". Two data rows: \"Z-Image\" | \"1\" | \"8\"; \"Flux\" | \"1\" | \"4\". High readability, correctly aligned grid, minimal dark blue and white color scheme, no other text or rows."
+    },
+    {
+      "id": "built-28",
+      "category": "Ilustração artística",
+      "title": "Aquarela botânica",
+      "description": "Avalia aparência artesanal e detalhes.",
+      "positive": "Delicate watercolor botanical illustration of a flowering passion fruit vine with leaves, tendrils and one ripe passion fruit, fine pencil outlines, realistic botanical proportions, textured cotton paper, restrained pigment washes, white background, traditional scientific art."
+    },
+    {
+      "id": "built-29",
+      "category": "Ilustração artística",
+      "title": "Isométrico cidade sustentável",
+      "description": "Testa consistência isométrica e muitos objetos.",
+      "positive": "An intricate isometric illustration of a sustainable compact city block with green roofs, bicycles, solar panels, rainwater collection systems, pedestrians and public transit, cheerful modern editorial vector style, precise isometric geometry, clean background, no text."
+    },
+    {
+      "id": "built-30",
+      "category": "Ilustração artística",
+      "title": "Quadrinho educativo",
+      "description": "Testa continuidade entre quadros.",
+      "positive": "A single page educational comic strip with three equal horizontal panels, consistent main character: a young student with curly dark hair and a yellow backpack. Panel one: observing the Moon outside. Panel two: using a telescope. Panel three: drawing the Moon in a notebook. Expressive clean ink and flat-color comic style, no text or speech bubbles."
+    },
+    {
+      "id": "built-31",
+      "category": "3D e design",
+      "title": "Ícone de aplicativo",
+      "description": "Testa materiais e simplicidade gráfica.",
+      "positive": "A single polished 3D app icon of a small planet Saturn with a luminous ring, centered on a softly rounded square midnight-blue background, friendly premium product design, subtle shadows and studio lighting, no writing, high definition."
+    },
+    {
+      "id": "built-32",
+      "category": "3D e design",
+      "title": "Papel recortado",
+      "description": "Testa sobreposições e sombras.",
+      "positive": "A layered paper-cut illustration of a mountain valley at sunrise, seven visible paper layers in shades of mint, teal and blue, warm orange sun, realistically cast soft shadows between layers, tactile cardstock texture, precise craft aesthetic."
+    },
+    {
+      "id": "built-33",
+      "category": "3D e design",
+      "title": "Maquete arquitetônica",
+      "description": "Testa escala e profundidade física.",
+      "positive": "Studio photograph of a highly detailed physical scale model of a contemporary university campus with three buildings, courtyards, trees, tiny human figures and walkways, white architectural foam board and wood, controlled diffused lighting, macro tilt-shift photography."
+    },
+    {
+      "id": "built-34",
+      "category": "Macro e natureza",
+      "title": "Borboleta e flor",
+      "description": "Avalia simetria biológica e texturas.",
+      "positive": "Extreme macro wildlife photograph of a morpho butterfly perched on a purple flower, intricate scales on its wings, fine pollen grains and tiny droplets, natural bokeh, crisp focus on wings and antennae, physically accurate anatomy, morning light."
+    },
+    {
+      "id": "built-35",
+      "category": "Macro e natureza",
+      "title": "Orvalho em teia",
+      "description": "Testa detalhes minúsculos e refração.",
+      "positive": "Photorealistic macro photograph of a spider web covered in tiny dew drops at dawn, each droplet refracting the green forest background, shallow depth of field, soft gold side light, intricate radial threads, no spider visible."
+    },
+    {
+      "id": "built-36",
+      "category": "Macro e natureza",
+      "title": "Cacto no semiárido",
+      "description": "Testa referência geográfica e luz intensa.",
+      "positive": "A photorealistic mandacaru cactus growing in the Brazilian Caatinga landscape, dry cracked earth, sparse native vegetation, distant rolling hills, clear harsh afternoon sunlight, sharp botanical textures, natural colors and authentic semi-arid environment."
+    }
+  ]
+}
+

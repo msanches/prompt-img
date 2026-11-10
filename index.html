@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Lab — Biblioteca de Testes de Imagem</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">✦</div>
+        <div>
+          <div class="eyebrow">Laboratório de IA local</div>
+          <h1>Prompt Lab <span class="version-badge">v1.0</span></h1>
+          <p class="subtitle">Biblioteca, parâmetros, IA generativa de prompts e testes comparativos.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="themeBtn" type="button" title="Alternar tema claro/escuro">☀ Tema</button>
+        <button class="btn" id="historyBtn" type="button" title="Ver histórico recente de testes copiados">🕘 Histórico</button>
+        <button class="btn" id="aiConfigBtn" type="button" title="Configurar chave gratuita do OpenRouter">✨ IA (OpenRouter)</button>
+        <button class="btn" id="exportBtn" type="button">↓ Exportar JSON</button>
+        <button class="btn" id="importBtn" type="button">↑ Importar JSON</button>
+        <input type="file" id="fileInput" accept="application/json,.json" hidden>
+        <button class="btn primary" id="newBtn" type="button">＋ Novo prompt</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Biblioteca Lateral -->
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Biblioteca de prompts</h2>
+          <p>Selecione um teste, personalize e copie para seu gerador.</p>
+        </div>
+
+        <div class="library-tools">
+          <input
+            id="search"
+            class="field"
+            type="search"
+            placeholder="⌕  Buscar por título, categoria ou conteúdo… (Ctrl+K ou /)"
+            aria-label="Buscar prompts"
+          >
+          <div class="row filter-row">
+            <label class="muted checkbox-label">
+              <input type="checkbox" id="favoritesOnly">
+              Somente favoritos
+            </label>
+            <select id="sort" class="field sort-select" aria-label="Ordenar">
+              <option value="default">Ordem padrão</option>
+              <option value="alpha">A–Z</option>
+              <option value="recent">Mais recentes</option>
+            </select>
+          </div>
+        </div>
+
+        <nav id="chips" class="chips" aria-label="Categorias"></nav>
+
+        <div class="list-head">
+          <div class="row">
+            <span id="count">0 prompts</span>
+            <button type="button" class="link-btn" id="clearFiltersBtn" hidden>✕ Limpar filtros</button>
+          </div>
+          <span id="customCount">0 personalizados</span>
+        </div>
+
+        <div id="promptList" class="prompt-list"></div>
+      </aside>
+
+      <!-- Área Principal de Trabalho -->
+      <section class="workspace">
+        <!-- Painel 1: Detalhes, Gerador IA e Edição do Prompt -->
+        <article class="panel">
+          <div class="work-body">
+            <div class="row row-between">
+              <div class="overline" id="categoryLabel">Prompt de teste</div>
+              <div class="row">
+                <span class="dirty-badge" id="dirtyBadge" hidden>● Editado</span>
+                <span class="tag" id="originLabel">Biblioteca</span>
+              </div>
+            </div>
+
+            <h2 class="prompt-name" id="promptTitle"></h2>
+            <p class="description" id="promptDescription"></p>
+
+            <div class="actions">
+              <button class="btn small" id="favoriteBtn" type="button" aria-pressed="false">☆ Favoritar</button>
+              <button class="btn small" id="editBtn" type="button">✎ Editar / duplicar</button>
+              <button class="btn small danger" id="deleteBtn" type="button" hidden>Excluir</button>
+              <button class="btn small" id="randomBtn" type="button">⤨ Aleatório</button>
+            </div>
+
+            <!-- Barra de Expansão de Palavras-Chave com IA (OpenRouter :free) -->
+            <div class="ai-generator-box">
+              <div class="ai-generator-head">
+                <span class="ai-generator-title">
+                  <span class="ai-status-dot" id="aiStatusDot" title="Status da API Key OpenRouter"></span>
+                  ✨ Assistente de Prompt por IA
+                  <span class="muted copyhead-hint" id="aiActiveModelLabel">· OpenRouter Free</span>
+                </span>
+                <button class="btn small ghost" id="aiInlineConfigBtn" type="button">⚙ Configurar chave / modelo</button>
+              </div>
+              <div class="ai-generator-controls">
+                <input
+                  id="aiKeywords"
+                  class="field"
+                  type="text"
+                  placeholder="Digite palavras-chave em PT-BR (ex.: coruja mecânica steampunk em biblioteca antiga, luz dramática)…"
+                  aria-label="Palavras-chave para gerar prompt com IA"
+                >
+                <select id="aiCategory" class="field ai-category-select" aria-label="Estilo ou categoria alvo">
+                  <option value="Automática">Estilo: Automático</option>
+                </select>
+                <button class="btn primary" id="aiGenerateBtn" type="button">✨ Criar das palavras-chave</button>
+              </div>
+              <div class="ai-actions-row">
+                <span class="muted text-xs">Ou aplique ao prompt atual:</span>
+                <button class="btn small" id="aiRefineBtn" type="button" title="Enriquece o prompt positivo atual com iluminação, composição e detalhes técnicos">🪄 Refinar / Expandir atual</button>
+                <button class="btn small" id="aiTranslateBtn" type="button" title="Traduz o texto do campo Prompt Positivo de Português para Inglês técnico">🌐 Traduzir PT → EN</button>
+              </div>
+            </div>
+
+            <div class="copybox">
+              <div class="copyhead">
+                <span>Prompt positivo <span class="muted copyhead-hint">· editável durante o teste</span></span>
+                <div class="row">
+                  <span class="prompt-metrics" id="positiveMetrics">0 palavras · 0 carac. · ~0 tokens</span>
+                  <button class="btn small" id="copyPositive" type="button">⧉ Copiar</button>
+                </div>
+              </div>
+              <textarea id="positive" spellcheck="false" aria-label="Prompt positivo"></textarea>
+            </div>
+
+            <div class="copybox negative">
+              <div class="copyhead">
+                <span>Prompt negativo <span class="muted copyhead-hint">· opcional</span></span>
+                <div class="row">
+                  <span class="prompt-metrics" id="negativeMetrics">0 palavras · 0 carac. · ~0 tokens</span>
+                  <button class="btn small" id="copyNegative" type="button">⧉ Copiar</button>
+                </div>
+              </div>
+              <textarea id="negative" spellcheck="false" aria-label="Prompt negativo"></textarea>
+            </div>
+
+            <div class="toolsbar">
+              <span class="muted text-xs">As edições acima são mantidas na sessão até restaurar ou salvar o prompt.</span>
+              <div class="actions">
+                <button class="btn small" id="resetText" type="button" disabled>↺ Restaurar</button>
+                <button class="btn small primary" id="saveText" type="button">Salvar como meu prompt</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Painel 2: Configuração de Geração e Perfil do Modelo -->
+        <article class="panel">
+          <div class="work-body">
+            <div class="settings-head">
+              <div>
+                <div class="row">
+                  <div class="overline">Configuração de geração</div>
+                  <span class="dirty-badge" id="modelDirtyBadge" hidden>● Parâmetros ajustados</span>
+                </div>
+                <h2 class="section-title section-title-lg">Perfil do modelo</h2>
+              </div>
+              <button class="btn small" id="modelsBtn" type="button">⚙ Gerenciar modelos</button>
+            </div>
+
+            <div class="grid2 grid2-spaced">
+              <div>
+                <label class="label" for="modelSelect">Modelo</label>
+                <select class="field" id="modelSelect"></select>
+              </div>
+              <div>
+                <label class="label" for="seed">Seed (−1 = aleatória)</label>
+                <div class="input-group">
+                  <input class="field" id="seed" type="number" step="1" value="42">
+                  <button class="btn small" id="randomSeedBtn" type="button" title="Sortear nova Seed fixa">🎲</button>
+                  <button class="btn small" id="resetSeedBtn" type="button" title="Definir Seed como aleatória (-1)">−1</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-grid">
+              <label class="stat">
+                <span>CFG Scale</span>
+                <input id="cfg" type="number" min="0" max="30" step="0.1">
+              </label>
+              <label class="stat">
+                <span>Steps</span>
+                <input id="steps" type="number" min="1" max="200" step="1">
+              </label>
+              <label class="stat">
+                <span>Sampler</span>
+                <input id="sampler" type="text" placeholder="Euler">
+              </label>
+              <label class="stat">
+                <span>Resolução</span>
+                <select id="resolution"></select>
+              </label>
+            </div>
+
+            <div class="model-info" id="modelInfo"></div>
+            <div class="note" id="modelNote"></div>
+
+            <div class="toolsbar">
+              <button class="btn small" id="resetParams" type="button">↺ Repor perfil</button>
+              <div class="actions">
+                <button class="btn small" id="copyParams" type="button">⧉ Copiar parâmetros</button>
+                <button class="btn small primary" id="copyAll" type="button">⧉ Copiar teste completo</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <p class="foot">
+          Armazenamento local neste navegador (localStorage). Sua chave OpenRouter fica salva apenas localmente e não é incluída nos backups exportados.
+          Atalhos: <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> copia teste completo ·
+          <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">C</span> copia prompt positivo ·
+          <span class="kbd">Ctrl</span>+<span class="kbd">K</span> ou <span class="kbd">/</span> busca ·
+          <span class="kbd">Alt</span>+<span class="kbd">↑/↓</span> navega na lista.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast de Notificações -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal: Novo / Editar Prompt -->
+  <div class="modal-backdrop" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle">
+    <div class="modal">
+      <h2 id="promptModalTitle">Novo prompt</h2>
+
+      <!-- Gerador IA Rápido dentro do Modal -->
+      <div class="ai-generator-box" style="margin: 0 0 15px 0">
+        <div class="ai-generator-head">
+          <span class="ai-generator-title">✨ Preencher campos automaticamente com IA</span>
+        </div>
+        <div class="input-group">
+          <input
+            id="modalAiKeywords"
+            class="field"
+            type="text"
+            placeholder="Descreva a ideia ou palavras-chave em PT-BR e clique em Gerar…"
+          >
+          <button type="button" class="btn primary small" id="modalAiGenerateBtn">✨ Gerar campos</button>
+        </div>
+      </div>
+
+      <form id="promptForm">
+        <div class="grid2">
+          <div class="formrow">
+            <label class="label" for="formTitle">Título *</label>
+            <input class="field" id="formTitle" required maxlength="100">
+          </div>
+          <div class="formrow">
+            <label class="label" for="formCategory">Categoria *</label>
+            <input class="field" id="formCategory" list="categoryOptions" required maxlength="50">
+            <datalist id="categoryOptions"></datalist>
+          </div>
+        </div>
+        <div class="formrow">
+          <label class="label" for="formDescription">Objetivo do teste</label>
+          <input class="field" id="formDescription" maxlength="250">
+        </div>
+        <div class="formrow">
+          <label class="label" for="formPositive">Prompt positivo *</label>
+          <textarea class="field" id="formPositive" required rows="6"></textarea>
+        </div>
+        <div class="formrow">
+          <label class="label" for="formNegative">Prompt negativo (opcional)</label>
+          <textarea class="field" id="formNegative" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="promptModal">Cancelar</button>
+          <button type="submit" class="btn primary">Salvar prompt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Gerenciar Perfis de Modelos -->
+  <div class="modal-backdrop" id="modelsModal" role="dialog" aria-modal="true" aria-labelledby="modelsModalTitle">
+    <div class="modal">
+      <h2 id="modelsModalTitle">Gerenciar perfis de modelos</h2>
+      <p class="muted text-xs">Crie e edite perfis próprios. Os perfis de fábrica podem ser duplicados, mas não substituídos.</p>
+      <form id="modelForm">
+        <div class="grid2">
+          <div class="formrow">
+            <label class="label" for="formModelName">Nome do modelo *</label>
+            <input class="field" id="formModelName" required maxlength="100">
+          </div>
+          <div class="formrow">
+            <label class="label" for="formModelSampler">Sampler</label>
+            <input class="field" id="formModelSampler" value="Euler">
+          </div>
+          <div class="formrow">
+            <label class="label" for="formModelCfg">CFG *</label>
+            <input class="field" type="number" id="formModelCfg" min="0" max="30" step="0.1" required value="1">
+          </div>
+          <div class="formrow">
+            <label class="label" for="formModelSteps">Steps *</label>
+            <input class="field" type="number" id="formModelSteps" min="1" max="200" step="1" required value="8">
+          </div>
+          <div class="formrow">
+            <label class="label" for="formModelRes">Resolução padrão</label>
+            <select class="field" id="formModelRes"></select>
+          </div>
+          <div class="formrow">
+            <label class="label" for="formModelNegative">Uso de prompt negativo</label>
+            <select class="field" id="formModelNegative">
+              <option value="true">Pode utilizar</option>
+              <option value="false">Não aplicável / geralmente ignorado</option>
+            </select>
+          </div>
+        </div>
+        <div class="formrow">
+          <label class="label" for="formModelNote">Observações</label>
+          <textarea class="field" id="formModelNote" rows="3"></textarea>
+        </div>
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn danger" id="deleteModelBtn" hidden>Excluir perfil</button>
+          <div class="actions">
+            <button type="button" class="btn" data-close="modelsModal">Cancelar</button>
+            <button type="submit" class="btn primary">Salvar perfil</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar IA (OpenRouter :free) -->
+  <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal">
+      <h2 id="aiModalTitle">✨ Configurar Gerador de Prompts (OpenRouter)</h2>
+      <p class="muted text-xs">
+        Utilize modelos gratuitos (<code>:free</code>) do OpenRouter direto pelo navegador. Sua chave é salva exclusivamente no
+        <code>localStorage</code> deste navegador e nunca é incluída nos arquivos de backup exportados.
+      </p>
+      <form id="aiForm">
+        <div class="formrow">
+          <label class="label" for="formAiKey">OpenRouter API Key *</label>
+          <input
+            class="field"
+            type="password"
+            id="formAiKey"
+            placeholder="sk-or-v1-..."
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <p class="help">
+            Crie uma chave gratuita em <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">openrouter.ai/keys</a>.
+          </p>
+        </div>
+
+        <div class="formrow">
+          <div class="row row-between" style="margin-bottom:6px">
+            <label class="label" for="formAiModelSelect" style="margin:0">Modelo Gratuito (OpenRouter)</label>
+            <button type="button" class="btn small" id="refreshFreeModelsBtn">↻ Atualizar lista :free da API</button>
+          </div>
+          <select class="field" id="formAiModelSelect"></select>
+        </div>
+
+        <div class="formrow">
+          <label class="label" for="formAiCustomModel">Ou digite o ID de qualquer modelo OpenRouter (opcional)</label>
+          <input
+            class="field"
+            type="text"
+            id="formAiCustomModel"
+            placeholder="Ex.: openrouter/free ou meta-llama/llama-3.3-70b-instruct:free"
+            spellcheck="false"
+          >
+          <p class="help">
+            Dica: Se um modelo específico estiver em fila no OpenRouter, o sistema faz fallback automático para <code>openrouter/free</code>.
+          </p>
+        </div>
+
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn danger" id="clearAiKeyBtn">Limpar chave</button>
+          <div class="actions">
+            <button type="button" class="btn" data-close="aiModal">Cancelar</button>
+            <button type="submit" class="btn primary">Salvar configuração IA</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Histórico de Testes Copiados -->
+  <div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal">
+      <div class="row row-between" style="margin-bottom: 12px">
+        <h2 id="historyModalTitle" style="margin: 0">🕘 Histórico recente de testes copiados</h2>
+        <button type="button" class="btn small danger" id="clearHistoryBtn">Limpar histórico</button>
+      </div>
+      <p class="muted text-xs" style="margin-top: 0">
+        Sempre que você copia um teste completo (<span class="kbd">Ctrl</span>+<span class="kbd">Enter</span>), os parâmetros e textos são registrados aqui para fácil comparação.
+      </p>
+      <div id="historyList" class="history-list"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="historyModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmação Acessível -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal modal-sm">
+      <h2 id="confirmModalTitle">Confirmar ação</h2>
+      <p id="confirmModalMessage" class="description" style="margin-bottom: 20px"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="confirmCancelBtn">Cancelar</button>
+        <button type="button" class="btn danger" id="confirmOkBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

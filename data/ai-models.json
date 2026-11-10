@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+  "modelsEndpoint": "https://openrouter.ai/api/v1/models",
+  "defaultModel": "openrouter/free",
+  "models": [
+    {
+      "id": "openrouter/free",
+      "name": "Auto Free Router (Recomendado · escolhe o modelo gratuito ativo)"
+    },
+    {
+      "id": "meta-llama/llama-3.3-70b-instruct:free",
+      "name": "Meta Llama 3.3 70B Instruct (Free)"
+    },
+    {
+      "id": "google/gemma-3-27b-it:free",
+      "name": "Google Gemma 3 27B IT (Free)"
+    },
+    {
+      "id": "deepseek/deepseek-chat-v3-0324:free",
+      "name": "DeepSeek V3 0324 (Free)"
+    },
+    {
+      "id": "qwen/qwen3-32b:free",
+      "name": "Qwen 3 32B (Free)"
+    },
+    {
+      "id": "mistralai/mistral-small-3.1-24b-instruct:free",
+      "name": "Mistral Small 3.1 24B (Free)"
+    }
+  ]
+}
+

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "zimage",
+    "name": "Z-Image-Turbo",
+    "cfg": 1,
+    "steps": 8,
+    "sampler": "Euler",
+    "res": "1024 × 1024",
+    "negative": false,
+    "note": "Perfil prático: 8 steps / CFG 1. Alguns pipelines Diffusers usam 9 num_inference_steps para 8 passagens e guidance_scale 0. Verifique a convenção do seu backend."
+  },
+  {
+    "id": "flux2",
+    "name": "FLUX.2 Klein 4B (Q4/Q8)",
+    "cfg": 1,
+    "steps": 4,
+    "sampler": "Euler",
+    "res": "1024 × 1024",
+    "negative": false,
+    "note": "Versão destilada: 4 steps. CFG 1 é usado por alguns frontends; a orientação específica costuma ser ignorada. Adequado para fotos realistas; valide textos e diagramas separadamente."
+  },
+  {
+    "id": "sdxlturbo",
+    "name": "SDXL-Turbo",
+    "cfg": 0,
+    "steps": 2,
+    "sampler": "Euler a",
+    "res": "512 × 512",
+    "negative": false,
+    "note": "Perfil de referência: guidance_scale 0, 1–4 steps, 512 × 512. Em alguns KSamplers o equivalente à ausência de guidance é CFG 1."
+  },
+  {
+    "id": "sdxlturbo768",
+    "name": "SDXL-Turbo · 768px (teste)",
+    "cfg": 0,
+    "steps": 4,
+    "sampler": "Euler a",
+    "res": "768 × 768",
+    "negative": false,
+    "note": "Perfil experimental homologado no seu fluxo local: 768 × 768, 4 steps, guidance 0."
+  },
+  {
+    "id": "juggernaut",
+    "name": "Juggernaut XL (SDXL)",
+    "cfg": 5,
+    "steps": 30,
+    "sampler": "DPM++ 2M Karras",
+    "res": "1024 × 1024",
+    "negative": true,
+    "note": "Ponto de partida para checkpoints SDXL fotográficos: 30 steps e CFG 5; ajuste conforme a versão do Juggernaut, scheduler e seu hardware."
+  },
+  {
+    "id": "flux1",
+    "name": "FLUX.1 schnell (referência)",
+    "cfg": 1,
+    "steps": 4,
+    "sampler": "Euler",
+    "res": "1024 × 1024",
+    "negative": false,
+    "note": "Perfil de referência de modelo destilado de 4 steps. Não confundir com FLUX.1 dev; a interpretação de CFG depende do backend."
+  }
+]
