@@ -1,32 +1,146 @@
 {
-  "endpoint": "https://openrouter.ai/api/v1/chat/completions",
-  "modelsEndpoint": "https://openrouter.ai/api/v1/models",
-  "defaultModel": "openrouter/free",
-  "models": [
-    {
-      "id": "openrouter/free",
-      "name": "Auto Free Router (Recomendado · escolhe o modelo gratuito ativo)"
+  "defaultProvider": "openrouter",
+  "providers": {
+    "openrouter": {
+      "id": "openrouter",
+      "name": "OpenRouter (Modelos :free · Com API Key gratuita)",
+      "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+      "modelsEndpoint": "https://openrouter.ai/api/v1/models",
+      "requiresKey": true,
+      "keyPlaceholder": "sk-or-v1-...",
+      "keyUrl": "https://openrouter.ai/keys",
+      "keyHelp": "Requer API Key gratuita (openrouter.ai/keys). Importante: em openrouter.ai/settings/privacy ative 'Enable free endpoints' para evitar erro 404.",
+      "defaultModel": "openrouter/free",
+      "fallbackModels": [
+        "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
+        "mistralai/mistral-small-3.1-24b-instruct:free",
+        "qwen/qwen-2.5-72b-instruct:free"
+      ],
+      "models": [
+        {
+          "id": "openrouter/free",
+          "name": "⚡ Auto Free Router (Troca automática entre modelos gratuitos ativos)"
+        },
+        {
+          "id": "meta-llama/llama-3.3-70b-instruct:free",
+          "name": "Meta Llama 3.3 70B Instruct (:free)"
+        },
+        {
+          "id": "google/gemma-3-27b-it:free",
+          "name": "Google Gemma 3 27B IT (:free)"
+        },
+        {
+          "id": "mistralai/mistral-small-3.1-24b-instruct:free",
+          "name": "Mistral Small 3.1 24B (:free)"
+        },
+        {
+          "id": "deepseek/deepseek-chat-v3-0324:free",
+          "name": "DeepSeek V3 0324 (:free)"
+        },
+        {
+          "id": "qwen/qwen3-32b:free",
+          "name": "Qwen 3 32B (:free)"
+        }
+      ]
     },
-    {
-      "id": "meta-llama/llama-3.3-70b-instruct:free",
-      "name": "Meta Llama 3.3 70B Instruct (Free)"
+    "groq": {
+      "id": "groq",
+      "name": "Groq Cloud (Ultra-rápido · Com API Key gratuita)",
+      "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+      "requiresKey": true,
+      "keyPlaceholder": "gsk_...",
+      "keyUrl": "https://console.groq.com/keys",
+      "keyHelp": "Requer API Key gratuita criada em console.groq.com/keys (sem cartão). Funciona 100% no navegador sem precisar de backend.",
+      "defaultModel": "llama-3.3-70b-versatile",
+      "fallbackModels": [
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant"
+      ],
+      "models": [
+        {
+          "id": "llama-3.3-70b-versatile",
+          "name": "Llama 3.3 70B Versatile (Recomendado)"
+        },
+        {
+          "id": "llama-3.1-8b-instant",
+          "name": "Llama 3.1 8B Instant (Ultra-rápido)"
+        },
+        {
+          "id": "qwen-qwq-32b",
+          "name": "Qwen QwQ 32B"
+        }
+      ]
     },
-    {
-      "id": "google/gemma-3-27b-it:free",
-      "name": "Google Gemma 3 27B IT (Free)"
+    "gemini": {
+      "id": "gemini",
+      "name": "Google Gemini (AI Studio · Com API Key gratuita)",
+      "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "requiresKey": true,
+      "keyPlaceholder": "AIzaSy...",
+      "keyUrl": "https://aistudio.google.com/apikey",
+      "keyHelp": "Requer API Key gratuita gerada no Google AI Studio (aistudio.google.com/apikey). Funciona direto no navegador sem backend.",
+      "defaultModel": "gemini-2.5-flash",
+      "fallbackModels": [
+        "gemini-2.5-flash",
+        "gemini-2.0-flash"
+      ],
+      "models": [
+        {
+          "id": "gemini-2.5-flash",
+          "name": "Gemini 2.5 Flash (Gratuito · Recomendado)"
+        },
+        {
+          "id": "gemini-2.0-flash",
+          "name": "Gemini 2.0 Flash (Gratuito)"
+        }
+      ]
     },
-    {
-      "id": "deepseek/deepseek-chat-v3-0324:free",
-      "name": "DeepSeek V3 0324 (Free)"
+    "pollinations": {
+      "id": "pollinations",
+      "name": "Pollinations AI (Nuvem · SEM API Key / Zero Config)",
+      "endpoint": "https://text.pollinations.ai/openai",
+      "requiresKey": false,
+      "keyPlaceholder": "Não requer chave (pode deixar em branco)",
+      "keyUrl": "https://pollinations.ai",
+      "keyHelp": "Não precisa de API Key nem cadastro! Funciona direto no navegador gratuitamente.",
+      "defaultModel": "openai",
+      "fallbackModels": [
+        "openai",
+        "mistral"
+      ],
+      "models": [
+        {
+          "id": "openai",
+          "name": "OpenAI Fast (Padrão Pollinations · Sem chave)"
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral Small (Pollinations · Sem chave)"
+        }
+      ]
     },
-    {
-      "id": "qwen/qwen3-32b:free",
-      "name": "Qwen 3 32B (Free)"
-    },
-    {
-      "id": "mistralai/mistral-small-3.1-24b-instruct:free",
-      "name": "Mistral Small 3.1 24B (Free)"
+    "custom": {
+      "id": "custom",
+      "name": "Local (Ollama / LM Studio · Sem API Key, roda no seu PC)",
+      "endpoint": "http://localhost:11434/v1/chat/completions",
+      "requiresKey": false,
+      "keyPlaceholder": "Não requer chave para Ollama local",
+      "keyUrl": "",
+      "keyHelp": "Não precisa de API Key na nuvem, mas exige que o Ollama ou LM Studio esteja instalado e rodando na sua máquina local.",
+      "defaultModel": "llama3.2",
+      "fallbackModels": [],
+      "models": [
+        {
+          "id": "llama3.2",
+          "name": "Llama 3.2 (Ollama Local)"
+        },
+        {
+          "id": "qwen2.5:14b",
+          "name": "Qwen 2.5 14B (Ollama Local)"
+        }
+      ]
     }
-  ]
+  }
 }
-

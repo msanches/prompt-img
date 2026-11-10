@@ -20,7 +20,7 @@
       <div class="top-actions">
         <button class="btn" id="themeBtn" type="button" title="Alternar tema claro/escuro">☀ Tema</button>
         <button class="btn" id="historyBtn" type="button" title="Ver histórico recente de testes copiados">🕘 Histórico</button>
-        <button class="btn" id="aiConfigBtn" type="button" title="Configurar chave gratuita do OpenRouter">✨ IA (OpenRouter)</button>
+        <button class="btn" id="aiConfigBtn" type="button" title="Configurar provedor de IA (OpenRouter, NVIDIA, Groq, Gemini)">✨ Configurar IA</button>
         <button class="btn" id="exportBtn" type="button">↓ Exportar JSON</button>
         <button class="btn" id="importBtn" type="button">↑ Importar JSON</button>
         <input type="file" id="fileInput" accept="application/json,.json" hidden>
@@ -333,17 +333,22 @@
     </div>
   </div>
 
-  <!-- Modal: Configurar IA (OpenRouter :free) -->
+  <!-- Modal: Configurar IA Multi-Provedor (OpenRouter, Groq, Gemini, Pollinations, Local) -->
   <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
     <div class="modal">
-      <h2 id="aiModalTitle">✨ Configurar Gerador de Prompts (OpenRouter)</h2>
+      <h2 id="aiModalTitle">✨ Configurar Assistente de IA</h2>
       <p class="muted text-xs">
-        Utilize modelos gratuitos (<code>:free</code>) do OpenRouter direto pelo navegador. Sua chave é salva exclusivamente no
-        <code>localStorage</code> deste navegador e nunca é incluída nos arquivos de backup exportados.
+        Escolha seu provedor gratuito preferido (<strong>OpenRouter</strong>, <strong>Groq</strong>, <strong>Google Gemini</strong>, <strong>Pollinations sem chave</strong> ou <strong>Ollama Local</strong>).
+        Todos funcionam 100% no navegador sem precisar de Node.js no servidor.
       </p>
       <form id="aiForm">
         <div class="formrow">
-          <label class="label" for="formAiKey">OpenRouter API Key *</label>
+          <label class="label" for="formAiProvider">Provedor de IA *</label>
+          <select class="field" id="formAiProvider"></select>
+        </div>
+
+        <div class="formrow" id="aiKeyRow">
+          <label class="label" for="formAiKey" id="formAiKeyLabel">API Key *</label>
           <input
             class="field"
             type="password"
@@ -352,35 +357,44 @@
             autocomplete="off"
             spellcheck="false"
           >
-          <p class="help">
-            Crie uma chave gratuita em <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">openrouter.ai/keys</a>.
-          </p>
+          <p class="help" id="formAiKeyHelp"></p>
         </div>
 
         <div class="formrow">
           <div class="row row-between" style="margin-bottom:6px">
-            <label class="label" for="formAiModelSelect" style="margin:0">Modelo Gratuito (OpenRouter)</label>
+            <label class="label" for="formAiModelSelect" style="margin:0">Modelo</label>
             <button type="button" class="btn small" id="refreshFreeModelsBtn">↻ Atualizar lista :free da API</button>
           </div>
           <select class="field" id="formAiModelSelect"></select>
         </div>
 
         <div class="formrow">
-          <label class="label" for="formAiCustomModel">Ou digite o ID de qualquer modelo OpenRouter (opcional)</label>
+          <label class="label" for="formAiCustomModel">Ou digite o ID de um modelo específico (opcional — deixe vazio para usar o seletor acima)</label>
           <input
             class="field"
             type="text"
             id="formAiCustomModel"
-            placeholder="Ex.: openrouter/free ou meta-llama/llama-3.3-70b-instruct:free"
+            placeholder="Deixe vazio para usar o modelo selecionado na lista acima"
             spellcheck="false"
           >
           <p class="help">
-            Dica: Se um modelo específico estiver em fila no OpenRouter, o sistema faz fallback automático para <code>openrouter/free</code>.
+            Ao selecionar um modelo na lista acima (como o <strong>Auto Free Router</strong>), este campo é limpo automaticamente. Se um modelo gratuito falhar ou der 404, o sistema tenta o próximo modelo disponível automaticamente.
           </p>
         </div>
 
+        <div class="formrow" id="aiAdvancedRow" hidden>
+          <label class="label" for="formAiEndpoint">Endpoint da API Local</label>
+          <input
+            class="field"
+            type="url"
+            id="formAiEndpoint"
+            placeholder="http://localhost:11434/v1/chat/completions"
+            spellcheck="false"
+          >
+        </div>
+
         <div class="modal-footer modal-footer-between">
-          <button type="button" class="btn danger" id="clearAiKeyBtn">Limpar chave</button>
+          <button type="button" class="btn danger" id="clearAiKeyBtn">Limpar chave deste provedor</button>
           <div class="actions">
             <button type="button" class="btn" data-close="aiModal">Cancelar</button>
             <button type="submit" class="btn primary">Salvar configuração IA</button>

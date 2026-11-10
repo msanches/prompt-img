@@ -12,6 +12,22 @@
   ],
   "defaultPromptId": "built-20",
   "defaultModelId": "zimage",
-  "defaultSeed": 42
+  "defaultSeed": 42,
+  "flashAttentionOptions": [
+    { "value": "off,diffusion=on", "label": "off,diffusion=on (seu teste)" },
+    { "value": "auto", "label": "auto" },
+    { "value": "on", "label": "on" },
+    { "value": "off", "label": "off" },
+    { "value": "", "label": "Não informar" }
+  ],
+  "samplerMap": {
+    "euler": "euler",
+    "euler a": "euler_a",
+    "euler_a": "euler_a",
+    "dpm++ 2m karras": "dpm++2m",
+    "dpm++ 2m": "dpm++2m",
+    "dpm++2m": "dpm++2m",
+    "heun": "heun",
+    "lcm": "lcm"
+  }
 }
-

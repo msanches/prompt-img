@@ -1,7 +1,7 @@
 /**
  * @file storage.js
  * Gerencia o estado persistente no localStorage, cache em memória, sessão de trabalho,
- * histórico de testes copiados, configurações de IA (isoladas do backup exportável)
+ * histórico de testes copiados, configurações multi-provedor de IA (OpenRouter, NVIDIA, Groq, Gemini, Custom)
  * e importação/exportação JSON.
  */
 
@@ -100,26 +100,133 @@ export class AppStore {
       ? validObj.testHistory.slice(0, MAX_HISTORY_ITEMS)
       : [];
 
-    // Configurações de IA ficam em chave separada para nunca vazar a API Key em backups JSON exportados
+    // Configurações Multi-Provedor de IA (OpenRouter, NVIDIA, Groq, Gemini, Custom)
     const savedAi = safeParse(localStorage.getItem(AI_STORAGE_KEY), {});
     const validAi =
       savedAi && typeof savedAi === 'object' && !Array.isArray(savedAi)
         ? savedAi
         : {};
 
+    const providersMap = aiConfig?.providers || {};
+    const savedProviders =
+      validAi.providers && typeof validAi.providers === 'object'
+        ? validAi.providers
+        : {};
+
     this.aiSettings = {
-      apiKey: typeof validAi.apiKey === 'string' ? validAi.apiKey : '',
-      model:
-        typeof validAi.model === 'string' && validAi.model
-          ? validAi.model
-          : aiConfig?.defaultModel || 'openrouter/free',
+      activeProvider:
+        typeof validAi.activeProvider === 'string' &&
+        providersMap[validAi.activeProvider]
+          ? validAi.activeProvider
+          : aiConfig?.defaultProvider || 'openrouter',
       cachedFreeModels: Array.isArray(validAi.cachedFreeModels)
         ? validAi.cachedFreeModels
-        : null
+        : null,
+      providers: {}
     };
+
+    for (const [provId, provDef] of Object.entries(providersMap)) {
+      const existing = savedProviders[provId] || {};
+      // Migração transparente da versão anterior onde apiKey e model ficavam na raiz de validAi
+      const legacyKey =
+        provId === 'openrouter' && typeof validAi.apiKey === 'string'
+          ? validAi.apiKey
+          : '';
+      const legacyModel =
+        provId === 'openrouter' && typeof validAi.model === 'string'
+          ? validAi.model
+          : '';
+
+      this.aiSettings.providers[provId] = {
+        apiKey:
+          typeof existing.apiKey === 'string' ? existing.apiKey : legacyKey,
+        model:
+          typeof existing.model === 'string' && existing.model
+            ? existing.model
+            : legacyModel || provDef.defaultModel || '',
+        customEndpoint:
+          typeof existing.customEndpoint === 'string'
+            ? existing.customEndpoint
+            : ''
+      };
+    }
 
     this._cachedAllPrompts = null;
     this._cachedAllModels = null;
+  }
+
+  /**
+   * Retorna a definição estática do provedor de IA (de `data/ai-models.json`).
+   * @param {string} [providerId]
+   */
+  getAiProviderDefinition(providerId = this.aiSettings.activeProvider) {
+    const providers = this.aiConfig?.providers || {};
+    return providers[providerId] || providers.openrouter;
+  }
+
+  /**
+   * Retorna as configurações salvas pelo usuário para um provedor de IA específico.
+   * @param {string} [providerId]
+   */
+  getAiProviderSettings(providerId = this.aiSettings.activeProvider) {
+    const def = this.getAiProviderDefinition(providerId);
+    const saved = this.aiSettings.providers?.[providerId] || {};
+    return {
+      providerId: def?.id || providerId,
+      apiKey: saved.apiKey || '',
+      model: saved.model || def?.defaultModel || '',
+      customEndpoint: saved.customEndpoint || ''
+    };
+  }
+
+  /**
+   * Salva configurações de um provedor de IA específico e/ou define o provedor ativo.
+   * @param {Object} params
+   * @param {string} [params.activeProvider]
+   * @param {string} [params.providerId]
+   * @param {Object} [params.settings]
+   * @param {Array} [params.cachedFreeModels]
+   */
+  saveAiProviderSettings({
+    activeProvider,
+    providerId,
+    settings,
+    cachedFreeModels
+  }) {
+    if (activeProvider && this.aiConfig?.providers?.[activeProvider]) {
+      this.aiSettings.activeProvider = activeProvider;
+    }
+    if (providerId && settings) {
+      this.aiSettings.providers[providerId] = {
+        ...this.getAiProviderSettings(providerId),
+        ...settings
+      };
+    }
+    if (Array.isArray(cachedFreeModels)) {
+      this.aiSettings.cachedFreeModels = cachedFreeModels;
+    }
+    try {
+      localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(this.aiSettings));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Retorna a lista de modelos disponíveis para um provedor de IA.
+   * @param {string} [providerId]
+   */
+  getAvailableAiModels(providerId = this.aiSettings.activeProvider) {
+    if (
+      providerId === 'openrouter' &&
+      Array.isArray(this.aiSettings.cachedFreeModels) &&
+      this.aiSettings.cachedFreeModels.length > 0
+    ) {
+      return this.aiSettings.cachedFreeModels;
+    }
+    const def = this.getAiProviderDefinition(providerId);
+    return def?.models || [];
   }
 
   /**
@@ -184,12 +291,6 @@ export class AppStore {
 
   /**
    * Salva ou limpa o rascunho temporário de um prompt.
-   * @param {string} id
-   * @param {string} positive
-   * @param {string} negative
-   * @param {string} [aiTitle]
-   * @param {string} [aiCategory]
-   * @param {string} [aiDescription]
    */
   setDraft(id, positive, negative, aiTitle, aiCategory, aiDescription) {
     const orig = this.getPromptById(id);
@@ -333,36 +434,6 @@ export class AppStore {
   }
 
   /**
-   * Salva as configurações do OpenRouter no localStorage (chave isolada).
-   * @param {Object} partial
-   */
-  saveAiSettings(partial) {
-    this.aiSettings = {
-      ...this.aiSettings,
-      ...partial
-    };
-    try {
-      localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(this.aiSettings));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Retorna a lista de modelos de IA gratuitos disponíveis (cacheada ou padrão do JSON).
-   */
-  getAvailableAiModels() {
-    if (
-      Array.isArray(this.aiSettings.cachedFreeModels) &&
-      this.aiSettings.cachedFreeModels.length > 0
-    ) {
-      return this.aiSettings.cachedFreeModels;
-    }
-    return this.aiConfig?.models || [];
-  }
-
-  /**
    * Persiste o estado atual no localStorage.
    * @returns {boolean}
    */
@@ -391,7 +462,7 @@ export class AppStore {
   }
 
   /**
-   * Gera o objeto de backup para exportação JSON (sem incluir a API Key privada).
+   * Gera o objeto de backup para exportação JSON (sem incluir chaves de API privadas).
    */
   createBackupPayload() {
     const serializablePrompts = this.customPrompts.map(

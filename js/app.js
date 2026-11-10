@@ -11,7 +11,8 @@ import { loadStaticData, normalizeSearchText } from './data-service.js';
 import { AppStore } from './storage.js';
 import {
   generatePromptFromKeywords,
-  fetchOpenRouterFreeModels
+  fetchOpenRouterFreeModels,
+  fetchOllamaLocalModels
 } from './ai-service.js';
 
 const $ = (id) => document.getElementById(id);
@@ -848,56 +849,102 @@ class PromptLabApp {
   }
 
   /**
-   * Atualiza o indicador visual de status da IA (OpenRouter) na bancada.
+   * Atualiza o indicador visual de status da IA na bancada.
    */
   updateAiStatusUI() {
-    const hasKey = Boolean(this.store.aiSettings.apiKey?.trim());
+    const provDef = this.store.getAiProviderDefinition();
+    const provSettings = this.store.getAiProviderSettings();
+    const requiresKey = provDef?.requiresKey !== false;
+    const isReady = !requiresKey || Boolean(provSettings.apiKey?.trim());
+
     const dot = $('aiStatusDot');
     const label = $('aiActiveModelLabel');
-    const modelId = this.store.aiSettings.model || 'openrouter/free';
-    const shortModel = modelId.split('/').pop();
+    const modelId = provSettings.model || provDef?.defaultModel || 'openrouter/free';
+    const shortModel =
+      modelId === 'openrouter/free'
+        ? 'Auto Free Router'
+        : modelId.split('/').pop();
+    const providerShortName = (provDef?.name || 'OpenRouter').split('(')[0].trim();
 
     if (dot) {
-      dot.classList.toggle('ready', hasKey);
-      dot.title = hasKey
-        ? `OpenRouter configurado (${modelId})`
-        : 'Chave OpenRouter não configurada — clique em Configurar';
+      dot.classList.toggle('ready', isReady);
+      dot.title = isReady
+        ? `${providerShortName} pronto (${modelId})`
+        : `Chave ${providerShortName} não configurada — clique em Configurar`;
     }
     if (label) {
-      label.textContent = hasKey
-        ? `· ${shortModel}`
-        : '· Configure sua chave gratuita';
+      label.textContent = isReady
+        ? `· ${providerShortName} · ${shortModel}`
+        : `· ${providerShortName} (Configure sua chave)`;
     }
   }
 
   /**
-   * Popula o seletor de modelos gratuitos no modal de configuração da IA.
+   * Popula o modal de configuração da IA de acordo com o provedor selecionado.
+   * @param {string} [providerId]
    */
-  populateAiModelsSelect() {
-    const select = $('formAiModelSelect');
-    const models = this.store.getAvailableAiModels();
-    const currentModel = this.store.aiSettings.model || 'openrouter/free';
+  populateAiConfigModal(providerId = this.store.aiSettings.activeProvider) {
+    const providersMap = this.store.aiConfig?.providers || {};
+    const provSelect = $('formAiProvider');
 
-    select.replaceChildren();
+    if (!provSelect.options.length) {
+      for (const [id, def] of Object.entries(providersMap)) {
+        provSelect.append(new Option(def.name, id));
+      }
+    }
+    provSelect.value = providersMap[providerId] ? providerId : 'openrouter';
+
+    const provDef = this.store.getAiProviderDefinition(provSelect.value);
+    const provSettings = this.store.getAiProviderSettings(provSelect.value);
+    const requiresKey = provDef.requiresKey !== false;
+
+    $('formAiKeyLabel').textContent = !requiresKey
+      ? 'API Key (Não necessária para este provedor)'
+      : `API Key — ${provDef.name.split('(')[0].trim()} *`;
+    $('formAiKey').placeholder = provDef.keyPlaceholder || 'sk-...';
+    $('formAiKey').value = provSettings.apiKey || '';
+    $('formAiKey').disabled = !requiresKey;
+    $('clearAiKeyBtn').hidden = !requiresKey;
+    $('formAiKeyHelp').textContent = provDef.keyHelp || '';
+
+    $('refreshFreeModelsBtn').hidden =
+      provDef.id !== 'openrouter' && provDef.id !== 'custom';
+    $('refreshFreeModelsBtn').textContent =
+      provDef.id === 'custom'
+        ? '↻ Detectar modelos do Ollama'
+        : '↻ Atualizar lista :free da API';
+    $('aiAdvancedRow').hidden = provDef.id !== 'custom';
+
+    const modelSelect = $('formAiModelSelect');
+    const models = this.store.getAvailableAiModels(provDef.id);
+    const savedModel = provSettings.model || provDef.defaultModel || '';
+
+    modelSelect.replaceChildren();
     for (const m of models) {
-      select.append(new Option(m.name, m.id));
+      modelSelect.append(new Option(m.name, m.id));
     }
 
-    if ([...select.options].some((o) => o.value === currentModel)) {
-      select.value = currentModel;
+    if ([...modelSelect.options].some((o) => o.value === savedModel)) {
+      modelSelect.value = savedModel;
       $('formAiCustomModel').value = '';
+    } else if (savedModel) {
+      if (modelSelect.options.length > 0) {
+        modelSelect.selectedIndex = 0;
+      }
+      $('formAiCustomModel').value = savedModel;
     } else {
-      select.value = 'openrouter/free';
-      $('formAiCustomModel').value = currentModel;
+      $('formAiCustomModel').value = '';
     }
+
+    $('formAiEndpoint').placeholder = provDef.endpoint || 'http://localhost:11434/v1/chat/completions';
+    $('formAiEndpoint').value = provSettings.customEndpoint || '';
   }
 
   /**
-   * Abre o modal de configuração do OpenRouter.
+   * Abre o modal de configuração multi-provedor de IA.
    */
   openAiConfigModal() {
-    $('formAiKey').value = this.store.aiSettings.apiKey || '';
-    this.populateAiModelsSelect();
+    this.populateAiConfigModal(this.store.aiSettings.activeProvider);
     this.openModal('aiModal');
   }
 
@@ -911,9 +958,13 @@ class PromptLabApp {
   async handleAiWorkbenchAction(mode = 'create') {
     if (this.isGeneratingAi) return;
 
-    const apiKey = this.store.aiSettings.apiKey?.trim();
-    if (!apiKey) {
-      this.toast('Configure sua API Key gratuita do OpenRouter primeiro');
+    const provDef = this.store.getAiProviderDefinition();
+    const provSettings = this.store.getAiProviderSettings();
+    const requiresKey = provDef?.requiresKey !== false;
+    const apiKey = provSettings.apiKey?.trim();
+
+    if (requiresKey && !apiKey) {
+      this.toast(`Configure sua API Key para ${provDef?.name || 'IA'} primeiro`);
       this.openAiConfigModal();
       return;
     }
@@ -964,10 +1015,14 @@ class PromptLabApp {
         currentNegative,
         category: targetCategory,
         imageModel,
+        providerConfig: provDef,
         apiKey,
-        llmModel: this.store.aiSettings.model || 'openrouter/free',
-        endpoint: this.store.aiConfig?.endpoint,
-        defaultNegative: this.store.defaultNegative
+        llmModel: provSettings.model || provDef?.defaultModel,
+        customEndpoint: provSettings.customEndpoint,
+        defaultNegative: this.store.defaultNegative,
+        onStatusUpdate: (statusMsg) => {
+          this.toast(statusMsg);
+        }
       });
 
       $('categoryLabel').textContent = result.category;
@@ -1011,9 +1066,13 @@ class PromptLabApp {
   async handleModalAiGenerate() {
     if (this.isGeneratingAi) return;
 
-    const apiKey = this.store.aiSettings.apiKey?.trim();
-    if (!apiKey) {
-      this.toast('Configure sua API Key gratuita do OpenRouter primeiro');
+    const provDef = this.store.getAiProviderDefinition();
+    const provSettings = this.store.getAiProviderSettings();
+    const requiresKey = provDef?.requiresKey !== false;
+    const apiKey = provSettings.apiKey?.trim();
+
+    if (requiresKey && !apiKey) {
+      this.toast(`Configure sua API Key para ${provDef?.name || 'IA'} primeiro`);
       this.openAiConfigModal();
       return;
     }
@@ -1040,10 +1099,14 @@ class PromptLabApp {
         keywords,
         category: preferredCat,
         imageModel,
+        providerConfig: provDef,
         apiKey,
-        llmModel: this.store.aiSettings.model || 'openrouter/free',
-        endpoint: this.store.aiConfig?.endpoint,
-        defaultNegative: this.store.defaultNegative
+        llmModel: provSettings.model || provDef?.defaultModel,
+        customEndpoint: provSettings.customEndpoint,
+        defaultNegative: this.store.defaultNegative,
+        onStatusUpdate: (statusMsg) => {
+          this.toast(statusMsg);
+        }
       });
 
       $('formTitle').value = result.title;
@@ -1052,7 +1115,7 @@ class PromptLabApp {
       $('formPositive').value = result.positive;
       $('formNegative').value = result.negative;
 
-      this.toast('Campos preenchidos pela IA!');
+      this.toast(`Campos preenchidos (${result.usedModel.split('/').pop()})!`);
     } catch (err) {
       this.toast(`Erro IA: ${err.message}`);
     } finally {
@@ -1308,20 +1371,50 @@ class PromptLabApp {
       this.openAiConfigModal()
     );
 
+    // Troca de provedor no modal (OpenRouter, NVIDIA, Groq, Gemini, Custom)
+    $('formAiProvider').addEventListener('change', (e) => {
+      this.populateAiConfigModal(e.target.value);
+    });
+
+    // Quando o usuário seleciona um modelo na lista (ex.: Auto Free Router), limpa o campo manual
+    $('formAiModelSelect').addEventListener('change', () => {
+      $('formAiCustomModel').value = '';
+    });
+
     $('refreshFreeModelsBtn').addEventListener('click', async () => {
       const btn = $('refreshFreeModelsBtn');
+      const currentProv = $('formAiProvider').value || 'openrouter';
       const prevText = btn.textContent;
       btn.disabled = true;
       btn.textContent = '⏳ Buscando…';
       try {
-        const models = await fetchOpenRouterFreeModels(
-          this.store.aiConfig?.modelsEndpoint
-        );
-        this.store.saveAiSettings({ cachedFreeModels: models });
-        this.populateAiModelsSelect();
-        this.toast(`${models.length} modelos gratuitos carregados do OpenRouter`);
+        if (currentProv === 'custom') {
+          const endpoint =
+            $('formAiEndpoint').value.trim() ||
+            'http://localhost:11434/v1/chat/completions';
+          const ollamaModels = await fetchOllamaLocalModels(endpoint);
+          const modelSelect = $('formAiModelSelect');
+          modelSelect.replaceChildren();
+          for (const m of ollamaModels) {
+            modelSelect.append(new Option(m.name, m.id));
+          }
+          $('formAiCustomModel').value = '';
+          this.toast(
+            `${ollamaModels.length} modelos detectados no seu Ollama local`
+          );
+        } else {
+          const provDef = this.store.getAiProviderDefinition('openrouter');
+          const models = await fetchOpenRouterFreeModels(
+            provDef?.modelsEndpoint
+          );
+          this.store.saveAiProviderSettings({ cachedFreeModels: models });
+          this.populateAiConfigModal('openrouter');
+          this.toast(
+            `${models.length} modelos gratuitos carregados do OpenRouter`
+          );
+        }
       } catch (err) {
-        this.toast(`Erro ao atualizar lista: ${err.message}`);
+        this.toast(`Erro ao buscar modelos: ${err.message}`);
       } finally {
         btn.disabled = false;
         btn.textContent = prevText;
@@ -1330,30 +1423,41 @@ class PromptLabApp {
 
     $('aiForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const providerId = $('formAiProvider').value || 'openrouter';
+      const provDef = this.store.getAiProviderDefinition(providerId);
       const apiKey = $('formAiKey').value.trim();
       const customModel = $('formAiCustomModel').value.trim();
       const selectedModel =
-        customModel || $('formAiModelSelect').value || 'openrouter/free';
+        customModel ||
+        $('formAiModelSelect').value ||
+        provDef?.defaultModel ||
+        'openrouter/free';
+      const customEndpoint = $('formAiEndpoint').value.trim();
 
-      this.store.saveAiSettings({
-        apiKey,
-        model: selectedModel
+      this.store.saveAiProviderSettings({
+        activeProvider: providerId,
+        providerId,
+        settings: {
+          apiKey,
+          model: selectedModel,
+          customEndpoint
+        }
       });
       this.updateAiStatusUI();
       this.closeModal('aiModal');
-      this.toast(
-        apiKey
-          ? 'Configuração OpenRouter salva no navegador'
-          : 'Chave OpenRouter removida'
-      );
+      this.toast(`Configuração de ${provDef?.name.split('(')[0].trim()} salva!`);
     });
 
     $('clearAiKeyBtn').addEventListener('click', () => {
+      const providerId = $('formAiProvider').value || 'openrouter';
+      const provDef = this.store.getAiProviderDefinition(providerId);
       $('formAiKey').value = '';
-      this.store.saveAiSettings({ apiKey: '' });
+      this.store.saveAiProviderSettings({
+        providerId,
+        settings: { apiKey: '' }
+      });
       this.updateAiStatusUI();
-      this.closeModal('aiModal');
-      this.toast('Chave OpenRouter removida deste navegador');
+      this.toast(`Chave de ${provDef?.name.split('(')[0].trim()} removida`);
     });
 
     // Ações do prompt selecionado
