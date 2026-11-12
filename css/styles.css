@@ -125,15 +125,11 @@ select:focus-visible {
 }
 
 .logo {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid #586ac8;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #435bb0, #262a54);
-  color: #fff;
-  font-size: 23px;
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .eyebrow {
