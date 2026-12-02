@@ -186,7 +186,7 @@ class PromptLabApp {
   }
 
   /**
-   * Renderiza os chips de categorias, o `<datalist>` do modal e o seletor de estilo da IA.
+   * Renderiza os chips de categorias, o seletor de categorias do modal e o seletor de estilo da IA.
    */
   renderCategories() {
     const categories = this.store.getCategories();
@@ -196,9 +196,14 @@ class PromptLabApp {
     }
 
     const chipsFragment = document.createDocumentFragment();
-    const datalistFragment = document.createDocumentFragment();
+    const formCatSelect = $('formCategory');
+    const prevFormCat = formCatSelect?.value || '';
     const aiCatSelect = $('aiCategory');
     const prevAiCat = aiCatSelect?.value || 'Automática';
+
+    if (formCatSelect) {
+      formCatSelect.replaceChildren();
+    }
 
     if (aiCatSelect) {
       aiCatSelect.replaceChildren(
@@ -208,9 +213,7 @@ class PromptLabApp {
 
     for (const cat of categories) {
       if (cat !== 'Todas') {
-        const option = document.createElement('option');
-        option.value = cat;
-        datalistFragment.append(option);
+        formCatSelect?.append(new Option(cat, cat));
         aiCatSelect?.append(new Option(cat, cat));
       }
 
@@ -222,6 +225,16 @@ class PromptLabApp {
       chipsFragment.append(btn);
     }
 
+    formCatSelect?.append(new Option('＋ Nova categoria…', '__new__'));
+
+    if (
+      formCatSelect &&
+      prevFormCat &&
+      [...formCatSelect.options].some((o) => o.value === prevFormCat)
+    ) {
+      formCatSelect.value = prevFormCat;
+    }
+
     if (
       aiCatSelect &&
       [...aiCatSelect.options].some((o) => o.value === prevAiCat)
@@ -230,7 +243,52 @@ class PromptLabApp {
     }
 
     $('chips').replaceChildren(chipsFragment);
-    $('categoryOptions').replaceChildren(datalistFragment);
+  }
+
+  /**
+   * Define o valor do seletor de categoria no modal, ativando o campo livre se for uma categoria nova.
+   * @param {string} categoryName
+   */
+  setFormCategoryValue(categoryName) {
+    const select = $('formCategory');
+    const customInput = $('formCategoryCustom');
+    const clean = String(categoryName || '').trim();
+    const options = [...select.options];
+
+    const matched = options.find(
+      (o) =>
+        o.value !== '__new__' &&
+        o.value.toLocaleLowerCase('pt-BR') === clean.toLocaleLowerCase('pt-BR')
+    );
+
+    if (matched) {
+      select.value = matched.value;
+      customInput.hidden = true;
+      customInput.required = false;
+      customInput.value = '';
+    } else if (clean) {
+      select.value = '__new__';
+      customInput.hidden = false;
+      customInput.required = true;
+      customInput.value = clean;
+    } else {
+      select.selectedIndex = 0;
+      customInput.hidden = true;
+      customInput.required = false;
+      customInput.value = '';
+    }
+  }
+
+  /**
+   * Retorna a categoria selecionada ou digitada no modal de prompt.
+   * @returns {string}
+   */
+  getFormCategoryValue() {
+    const select = $('formCategory');
+    if (select.value === '__new__') {
+      return $('formCategoryCustom').value.trim();
+    }
+    return select.value.trim();
   }
 
   /**
@@ -807,7 +865,7 @@ class PromptLabApp {
     $('formTitle').value = source
       ? source.title + (source.builtin && !hasAiTitle ? ' (cópia)' : '')
       : '';
-    $('formCategory').value = source?.category || 'Fotorealismo';
+    this.setFormCategoryValue(source?.category || 'Fotorealismo');
     $('formDescription').value = source?.description || '';
     $('formPositive').value = source?.positive || '';
     $('formNegative').value = source?.negative || '';
@@ -1092,7 +1150,7 @@ class PromptLabApp {
 
     try {
       const imageModel = this.store.getModelById($('modelSelect').value);
-      const preferredCat = $('formCategory').value.trim() || 'Automática';
+      const preferredCat = this.getFormCategoryValue() || 'Automática';
 
       const result = await generatePromptFromKeywords({
         mode: 'create',
@@ -1110,7 +1168,7 @@ class PromptLabApp {
       });
 
       $('formTitle').value = result.title;
-      $('formCategory').value = result.category;
+      this.setFormCategoryValue(result.category);
       $('formDescription').value = result.description;
       $('formPositive').value = result.positive;
       $('formNegative').value = result.negative;
@@ -1552,6 +1610,18 @@ class PromptLabApp {
       this.toast('Seed definida para aleatória (−1)');
     });
 
+    // Alterna campo livre de nova categoria no modal de Prompt
+    $('formCategory').addEventListener('change', () => {
+      const customInput = $('formCategoryCustom');
+      const isNew = $('formCategory').value === '__new__';
+      customInput.hidden = !isNew;
+      customInput.required = isNew;
+      if (isNew) {
+        customInput.value = '';
+        customInput.focus();
+      }
+    });
+
     // Submissão do formulário de Prompt
     $('promptForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1560,13 +1630,16 @@ class PromptLabApp {
         `mine-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
       const title = $('formTitle').value.trim();
-      const category = $('formCategory').value.trim();
+      const category = this.getFormCategoryValue();
       const description = $('formDescription').value.trim();
       const positive = $('formPositive').value.trim();
       const negative = $('formNegative').value.trim();
 
       if (!title || !category || !positive) {
         this.toast('Preencha título, categoria e prompt positivo');
+        if (!category && $('formCategory').value === '__new__') {
+          $('formCategoryCustom').focus();
+        }
         return;
       }
 

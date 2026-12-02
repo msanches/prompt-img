@@ -260,8 +260,16 @@
           </div>
           <div class="formrow">
             <label class="label" for="formCategory">Categoria *</label>
-            <input class="field" id="formCategory" list="categoryOptions" required maxlength="50">
-            <datalist id="categoryOptions"></datalist>
+            <select class="field" id="formCategory" required></select>
+            <input
+              class="field"
+              id="formCategoryCustom"
+              type="text"
+              placeholder="Digite o nome da nova categoria…"
+              maxlength="50"
+              style="margin-top: 8px"
+              hidden
+            >
           </div>
         </div>
         <div class="formrow">
