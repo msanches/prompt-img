@@ -482,7 +482,7 @@ textarea.field {
 }
 
 /* ==========================================================================
-   6. Bancada do Prompt, Gerador IA (OpenRouter) & Caixas de Cópia
+   6. Bancada do Prompt, Gerador IA Multi-Provedor & Caixas de Cópia
    ========================================================================== */
 
 .ai-generator-box {
@@ -546,6 +546,42 @@ textarea.field {
 .ai-category-select {
   width: auto;
   min-width: 155px;
+}
+
+.ai-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.probe-status {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--border);
+  background: var(--box-bg);
+  color: var(--text-soft);
+}
+
+.probe-status.ok {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--box-bg));
+  color: var(--text);
+}
+
+.probe-status.warn {
+  border-color: color-mix(in srgb, var(--warning) 55%, var(--border));
+  background: color-mix(in srgb, var(--warning) 12%, var(--box-bg));
+  color: var(--warning);
+}
+
+.probe-status.err {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger) 12%, var(--box-bg));
+  color: var(--danger);
 }
 
 .link-btn {
@@ -787,7 +823,7 @@ textarea.field {
   padding: 12px 18px;
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 10;
+  z-index: 50;
   opacity: 0;
   transform: translateY(10px);
   pointer-events: none;

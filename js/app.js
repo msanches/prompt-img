@@ -4,7 +4,7 @@
  * Inclui renderização cirúrgica de DOM, delegação de eventos, debounce na busca,
  * persistência de sessão, alternância de tema, contadores de tokens com alerta CLIP (77),
  * histórico de testes copiados, modal de confirmação acessível, atalhos de teclado
- * e assistente completo de IA via OpenRouter (:free) (Criar, Refinar e Traduzir).
+ * e assistente completo de IA multi-provedor (nuvem e local via llama.cpp / llamafile / Ollama).
  */
 
 import { loadStaticData, normalizeSearchText } from './data-service.js';
@@ -12,7 +12,8 @@ import { AppStore } from './storage.js';
 import {
   generatePromptFromKeywords,
   fetchOpenRouterFreeModels,
-  fetchOllamaLocalModels
+  fetchFreeAiModels,
+  probeLocalServer
 } from './ai-service.js';
 
 const $ = (id) => document.getElementById(id);
@@ -79,11 +80,13 @@ class PromptLabApp {
     this.store = store;
     this.activeCategory = store.filters.category || 'Todas';
     this.editingPromptId = null;
+    this.openedPromptFromCurrent = false;
     this.editingModelId = null;
     this.lastFocusedElement = null;
     this.filteredPromptIds = [];
     this.toastTimer = null;
     this.isGeneratingAi = false;
+    this.aiAbortController = null;
     this.confirmResolver = null;
   }
 
@@ -850,10 +853,17 @@ class PromptLabApp {
    * Abre o modal de criação, edição ou duplicação de prompt.
    * @param {Object|null} source
    * @param {boolean} isEdit
+   * @param {Object} [options]
+   * @param {boolean} [options.fromCurrentWorkbench=false]
    */
-  openPromptEditor(source = null, isEdit = false) {
+  openPromptEditor(
+    source = null,
+    isEdit = false,
+    { fromCurrentWorkbench = false } = {}
+  ) {
     this.editingPromptId =
       isEdit && source && !source.builtin ? source.id : null;
+    this.openedPromptFromCurrent = Boolean(fromCurrentWorkbench);
 
     $('promptModalTitle').textContent = this.editingPromptId
       ? 'Editar meu prompt'
@@ -913,6 +923,7 @@ class PromptLabApp {
     const provDef = this.store.getAiProviderDefinition();
     const provSettings = this.store.getAiProviderSettings();
     const requiresKey = provDef?.requiresKey !== false;
+    const isLocal = Boolean(provDef?.isLocal);
     const isReady = !requiresKey || Boolean(provSettings.apiKey?.trim());
 
     const dot = $('aiStatusDot');
@@ -921,20 +932,49 @@ class PromptLabApp {
     const shortModel =
       modelId === 'openrouter/free'
         ? 'Auto Free Router'
-        : modelId.split('/').pop();
-    const providerShortName = (provDef?.name || 'OpenRouter').split('(')[0].trim();
+        : modelId.split(/[\\/]/).pop();
+    const providerShortName = (provDef?.name || 'IA').split('(')[0].trim();
+
+    let localHostSuffix = '';
+    if (isLocal) {
+      const ep = provSettings.customEndpoint || provDef?.endpoint || '';
+      try {
+        localHostSuffix = ` · ${new URL(ep).host}`;
+      } catch {
+        // ignora URL parcial
+      }
+    }
 
     if (dot) {
       dot.classList.toggle('ready', isReady);
       dot.title = isReady
-        ? `${providerShortName} pronto (${modelId})`
+        ? `${providerShortName} pronto (${modelId}${localHostSuffix})`
         : `Chave ${providerShortName} não configurada — clique em Configurar`;
     }
     if (label) {
       label.textContent = isReady
-        ? `· ${providerShortName} · ${shortModel}`
+        ? `· ${providerShortName}${localHostSuffix} · ${shortModel}`
         : `· ${providerShortName} (Configure sua chave)`;
     }
+  }
+
+  /**
+   * Exibe status inline do teste de conexão local no modal de IA.
+   * @param {'ok'|'warn'|'err'|''} type
+   * @param {string} message
+   */
+  setLocalProbeStatus(type = '', message = '') {
+    const el = $('localProbeStatus');
+    if (!el) return;
+    el.className = 'probe-status';
+    if (!message) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    if (type) el.classList.add(type);
+    el.textContent = message;
+    el.hidden = false;
   }
 
   /**
@@ -955,23 +995,46 @@ class PromptLabApp {
     const provDef = this.store.getAiProviderDefinition(provSelect.value);
     const provSettings = this.store.getAiProviderSettings(provSelect.value);
     const requiresKey = provDef.requiresKey !== false;
+    const allowOptionalKey = Boolean(provDef.allowOptionalKey);
+    const isLocal = Boolean(provDef.isLocal);
+    const keyEditable = requiresKey || allowOptionalKey;
 
-    $('formAiKeyLabel').textContent = !requiresKey
-      ? 'API Key (Não necessária para este provedor)'
-      : `API Key — ${provDef.name.split('(')[0].trim()} *`;
+    $('formAiKeyLabel').textContent = requiresKey
+      ? `API Key — ${provDef.name.split('(')[0].trim()} *`
+      : allowOptionalKey
+        ? isLocal
+          ? 'API Key (Opcional — use apenas se o servidor tiver --api-key)'
+          : 'API Key (Opcional — funciona sem chave)'
+        : 'API Key (Não necessária para este provedor)';
     $('formAiKey').placeholder = provDef.keyPlaceholder || 'sk-...';
     $('formAiKey').value = provSettings.apiKey || '';
-    $('formAiKey').disabled = !requiresKey;
-    $('clearAiKeyBtn').hidden = !requiresKey;
+    $('formAiKey').disabled = !keyEditable;
+    $('clearAiKeyBtn').hidden = !keyEditable;
     $('formAiKeyHelp').textContent = provDef.keyHelp || '';
 
     $('refreshFreeModelsBtn').hidden =
-      provDef.id !== 'openrouter' && provDef.id !== 'custom';
-    $('refreshFreeModelsBtn').textContent =
-      provDef.id === 'custom'
-        ? '↻ Detectar modelos do Ollama'
+      provDef.id !== 'openrouter' && provDef.id !== 'freeai' && !isLocal;
+    $('refreshFreeModelsBtn').textContent = isLocal
+      ? '⚡ Testar conexão & detectar modelos'
+      : provDef.id === 'freeai'
+        ? '↻ Atualizar modelos gratuitos (Free.ai)'
         : '↻ Atualizar lista :free da API';
-    $('aiAdvancedRow').hidden = provDef.id !== 'custom';
+    $('aiAdvancedRow').hidden = !isLocal;
+    this.setLocalProbeStatus('', '');
+
+    // Presets rápidos de servidores locais (llama.cpp, llamafile, LM Studio, Ollama)
+    const presetsEl = $('aiLocalPresets');
+    if (presetsEl) {
+      presetsEl.replaceChildren();
+      if (isLocal && Array.isArray(provDef.presets)) {
+        for (const preset of provDef.presets) {
+          const btn = make('button', 'btn small', preset.label);
+          btn.type = 'button';
+          btn.dataset.endpoint = preset.endpoint;
+          presetsEl.append(btn);
+        }
+      }
+    }
 
     const modelSelect = $('formAiModelSelect');
     const models = this.store.getAvailableAiModels(provDef.id);
@@ -994,8 +1057,23 @@ class PromptLabApp {
       $('formAiCustomModel').value = '';
     }
 
-    $('formAiEndpoint').placeholder = provDef.endpoint || 'http://localhost:11434/v1/chat/completions';
+    $('formAiEndpoint').placeholder =
+      provDef.endpoint || 'http://127.0.0.1:8081/v1';
     $('formAiEndpoint').value = provSettings.customEndpoint || '';
+    if ($('formAiTimeout')) {
+      $('formAiTimeout').value = String(
+        provSettings.timeoutSec || provDef.defaultTimeoutSec || 120
+      );
+    }
+  }
+
+  /**
+   * Cancela a requisição de IA em andamento via AbortController.
+   */
+  cancelActiveAiRequest() {
+    if (this.aiAbortController) {
+      this.aiAbortController.abort();
+    }
   }
 
   /**
@@ -1052,9 +1130,11 @@ class PromptLabApp {
     const originalBtnText = activeBtn.textContent;
 
     this.isGeneratingAi = true;
+    this.aiAbortController = new AbortController();
     $('aiGenerateBtn').disabled = true;
     $('aiRefineBtn').disabled = true;
     $('aiTranslateBtn').disabled = true;
+    if ($('aiCancelBtn')) $('aiCancelBtn').hidden = false;
     activeBtn.textContent = '⏳ Processando…';
 
     try {
@@ -1077,6 +1157,8 @@ class PromptLabApp {
         apiKey,
         llmModel: provSettings.model || provDef?.defaultModel,
         customEndpoint: provSettings.customEndpoint,
+        timeoutSec: provSettings.timeoutSec,
+        signal: this.aiAbortController.signal,
         defaultNegative: this.store.defaultNegative,
         onStatusUpdate: (statusMsg) => {
           this.toast(statusMsg);
@@ -1106,14 +1188,22 @@ class PromptLabApp {
           : mode === 'translate'
             ? 'Prompt traduzido'
             : 'Prompt criado';
-      this.toast(`${actionLabel} com sucesso (${result.usedModel.split('/').pop()})`);
+      this.toast(
+        `${actionLabel} com sucesso (${result.usedModel.split(/[\\/]/).pop()})`
+      );
     } catch (err) {
-      this.toast(`Erro IA: ${err.message}`);
+      if (err?.isAborted) {
+        this.toast('Geração cancelada');
+      } else {
+        this.toast(`Erro IA: ${err.message}`);
+      }
     } finally {
       this.isGeneratingAi = false;
+      this.aiAbortController = null;
       $('aiGenerateBtn').disabled = false;
       $('aiRefineBtn').disabled = false;
       $('aiTranslateBtn').disabled = false;
+      if ($('aiCancelBtn')) $('aiCancelBtn').hidden = true;
       activeBtn.textContent = originalBtnText;
     }
   }
@@ -1145,8 +1235,10 @@ class PromptLabApp {
     const btn = $('modalAiGenerateBtn');
     const prevText = btn.textContent;
     this.isGeneratingAi = true;
+    this.aiAbortController = new AbortController();
     btn.disabled = true;
     btn.textContent = '⏳ Gerando…';
+    if ($('modalAiCancelBtn')) $('modalAiCancelBtn').hidden = false;
 
     try {
       const imageModel = this.store.getModelById($('modelSelect').value);
@@ -1161,6 +1253,8 @@ class PromptLabApp {
         apiKey,
         llmModel: provSettings.model || provDef?.defaultModel,
         customEndpoint: provSettings.customEndpoint,
+        timeoutSec: provSettings.timeoutSec,
+        signal: this.aiAbortController.signal,
         defaultNegative: this.store.defaultNegative,
         onStatusUpdate: (statusMsg) => {
           this.toast(statusMsg);
@@ -1173,13 +1267,21 @@ class PromptLabApp {
       $('formPositive').value = result.positive;
       $('formNegative').value = result.negative;
 
-      this.toast(`Campos preenchidos (${result.usedModel.split('/').pop()})!`);
+      this.toast(
+        `Campos preenchidos (${result.usedModel.split(/[\\/]/).pop()})!`
+      );
     } catch (err) {
-      this.toast(`Erro IA: ${err.message}`);
+      if (err?.isAborted) {
+        this.toast('Geração cancelada');
+      } else {
+        this.toast(`Erro IA: ${err.message}`);
+      }
     } finally {
       this.isGeneratingAi = false;
+      this.aiAbortController = null;
       btn.disabled = false;
       btn.textContent = prevText;
+      if ($('modalAiCancelBtn')) $('modalAiCancelBtn').hidden = true;
     }
   }
 
@@ -1407,6 +1509,9 @@ class PromptLabApp {
     $('aiTranslateBtn').addEventListener('click', () =>
       this.handleAiWorkbenchAction('translate')
     );
+    $('aiCancelBtn')?.addEventListener('click', () =>
+      this.cancelActiveAiRequest()
+    );
     $('aiKeywords').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -1416,6 +1521,9 @@ class PromptLabApp {
 
     $('modalAiGenerateBtn').addEventListener('click', () =>
       this.handleModalAiGenerate()
+    );
+    $('modalAiCancelBtn')?.addEventListener('click', () =>
+      this.cancelActiveAiRequest()
     );
     $('modalAiKeywords').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1429,12 +1537,21 @@ class PromptLabApp {
       this.openAiConfigModal()
     );
 
-    // Troca de provedor no modal (OpenRouter, NVIDIA, Groq, Gemini, Custom)
+    // Troca de provedor no modal (OpenRouter, Groq, Gemini, Pollinations, llama.cpp / llamafile, Ollama)
     $('formAiProvider').addEventListener('change', (e) => {
       this.populateAiConfigModal(e.target.value);
     });
 
-    // Quando o usuário seleciona um modelo na lista (ex.: Auto Free Router), limpa o campo manual
+    // Presets rápidos de Base URL local (llama.cpp :8081, llamafile :8080, LM Studio :1234, Ollama :11434)
+    $('aiLocalPresets')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-endpoint]');
+      if (!btn) return;
+      $('formAiEndpoint').value = btn.dataset.endpoint;
+      this.setLocalProbeStatus('', '');
+      $('formAiEndpoint').focus();
+    });
+
+    // Quando o usuário seleciona um modelo na lista, limpa o campo manual
     $('formAiModelSelect').addEventListener('change', () => {
       $('formAiCustomModel').value = '';
     });
@@ -1442,26 +1559,73 @@ class PromptLabApp {
     $('refreshFreeModelsBtn').addEventListener('click', async () => {
       const btn = $('refreshFreeModelsBtn');
       const currentProv = $('formAiProvider').value || 'openrouter';
+      const provDef = this.store.getAiProviderDefinition(currentProv);
+      const isLocal = Boolean(provDef?.isLocal);
       const prevText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = '⏳ Buscando…';
+      btn.textContent = isLocal ? '⏳ Testando…' : '⏳ Buscando…';
+
       try {
-        if (currentProv === 'custom') {
+        if (isLocal) {
           const endpoint =
             $('formAiEndpoint').value.trim() ||
-            'http://localhost:11434/v1/chat/completions';
-          const ollamaModels = await fetchOllamaLocalModels(endpoint);
+            provDef?.endpoint ||
+            'http://127.0.0.1:8081/v1';
+          const apiKey = $('formAiKey').value.trim();
+          const probe = await probeLocalServer(endpoint, { apiKey });
+
+          if (!probe.ok) {
+            this.setLocalProbeStatus(
+              probe.status === 'loading' ? 'warn' : 'err',
+              probe.message
+            );
+            this.toast(probe.message);
+            return;
+          }
+
+          // Persiste modelos descobertos por provedor (BUG-05)
+          const currentSelectedModel =
+            $('formAiCustomModel').value.trim() || $('formAiModelSelect').value;
+          const nextModel = probe.models.some((m) => m.id === currentSelectedModel)
+            ? currentSelectedModel
+            : probe.models[0].id;
+
+          this.store.saveAiProviderSettings({
+            providerId: currentProv,
+            cachedModels: probe.models,
+            settings: {
+              customEndpoint: probe.endpoints.baseUrl,
+              model: nextModel
+            }
+          });
+
           const modelSelect = $('formAiModelSelect');
           modelSelect.replaceChildren();
-          for (const m of ollamaModels) {
+          for (const m of probe.models) {
             modelSelect.append(new Option(m.name, m.id));
           }
+          modelSelect.value = nextModel;
           $('formAiCustomModel').value = '';
-          this.toast(
-            `${ollamaModels.length} modelos detectados no seu Ollama local`
+          $('formAiEndpoint').value = probe.endpoints.baseUrl;
+
+          this.setLocalProbeStatus(
+            'ok',
+            `✓ ${probe.message} · Endpoint: ${probe.endpoints.chatUrl}`
           );
+          this.toast(probe.message);
+        } else if (currentProv === 'freeai') {
+          const apiKey = $('formAiKey').value.trim();
+          const models = await fetchFreeAiModels(
+            provDef?.modelsEndpoint,
+            apiKey
+          );
+          this.store.saveAiProviderSettings({
+            providerId: 'freeai',
+            cachedModels: models
+          });
+          this.populateAiConfigModal('freeai');
+          this.toast(`${models.length} modelos gratuitos carregados do Free.ai`);
         } else {
-          const provDef = this.store.getAiProviderDefinition('openrouter');
           const models = await fetchOpenRouterFreeModels(
             provDef?.modelsEndpoint
           );
@@ -1472,6 +1636,9 @@ class PromptLabApp {
           );
         }
       } catch (err) {
+        if (isLocal) {
+          this.setLocalProbeStatus('err', `✕ ${err.message}`);
+        }
         this.toast(`Erro ao buscar modelos: ${err.message}`);
       } finally {
         btn.disabled = false;
@@ -1491,6 +1658,11 @@ class PromptLabApp {
         provDef?.defaultModel ||
         'openrouter/free';
       const customEndpoint = $('formAiEndpoint').value.trim();
+      const rawTimeout = Number($('formAiTimeout')?.value);
+      const timeoutSec =
+        Number.isFinite(rawTimeout) && rawTimeout >= 5
+          ? Math.min(600, Math.round(rawTimeout))
+          : provDef?.defaultTimeoutSec || (provDef?.isLocal ? 120 : 45);
 
       this.store.saveAiProviderSettings({
         activeProvider: providerId,
@@ -1498,7 +1670,8 @@ class PromptLabApp {
         settings: {
           apiKey,
           model: selectedModel,
-          customEndpoint
+          customEndpoint,
+          timeoutSec
         }
       });
       this.updateAiStatusUI();
@@ -1519,7 +1692,9 @@ class PromptLabApp {
     });
 
     // Ações do prompt selecionado
-    $('newBtn').addEventListener('click', () => this.openPromptEditor());
+    $('newBtn').addEventListener('click', () =>
+      this.openPromptEditor(null, false, { fromCurrentWorkbench: false })
+    );
 
     const openEditorWithCurrentState = () => {
       const current = this.store.getPromptById();
@@ -1534,7 +1709,8 @@ class PromptLabApp {
           negative: $('negative').value,
           _fromAi: Boolean(draft?.title)
         },
-        !current.builtin && !draft?.title
+        !current.builtin && !draft?.title,
+        { fromCurrentWorkbench: true }
       );
     };
 
@@ -1567,7 +1743,14 @@ class PromptLabApp {
 
     $('randomBtn').addEventListener('click', () => this.selectRandomPrompt());
     $('resetText').addEventListener('click', () => {
-      this.store.clearDraft(this.store.selectedPromptId);
+      // BUG-02: só limpa o rascunho do prompt atual quando o modal foi aberto a partir da bancada atual
+      if (
+        this.openedPromptFromCurrent ||
+        this.editingPromptId === this.store.selectedPromptId
+      ) {
+        this.store.clearDraft(this.store.selectedPromptId);
+      }
+      this.openedPromptFromCurrent = false;
       this.selectPrompt(this.store.selectedPromptId, { ignoreDraft: true });
       this.toast('Texto original restaurado');
     });
@@ -1643,7 +1826,14 @@ class PromptLabApp {
         return;
       }
 
-      this.store.clearDraft(this.store.selectedPromptId);
+      // BUG-02: só limpa o rascunho do prompt atual quando o modal foi aberto a partir da bancada atual
+      if (
+        this.openedPromptFromCurrent ||
+        this.editingPromptId === this.store.selectedPromptId
+      ) {
+        this.store.clearDraft(this.store.selectedPromptId);
+      }
+      this.openedPromptFromCurrent = false;
 
       this.store.saveCustomPrompt({
         id,

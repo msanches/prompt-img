@@ -1,0 +1,16 @@
+# Atalhos e arquivos temporários do sistema operacional
+*.lnk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dependências e caches eventuais
+node_modules/
+*.log
+_temp/

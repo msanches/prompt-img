@@ -97,6 +97,46 @@
         }
       ]
     },
+    "freeai": {
+      "id": "freeai",
+      "name": "Free.ai (Nuvem · SEM API Key obrigatória / Zero Config)",
+      "endpoint": "https://api.free.ai/v1/chat/completions",
+      "modelsEndpoint": "https://api.free.ai/v1/models",
+      "requiresKey": false,
+      "allowOptionalKey": true,
+      "defaultTimeoutSec": 45,
+      "keyPlaceholder": "Opcional (funciona sem chave; informe se tiver conta Free.ai)",
+      "keyUrl": "https://free.ai",
+      "keyHelp": "Funciona direto no navegador sem API Key usando o motor próprio gratuito do Free.ai (com CORS liberado). Se possuir uma chave para limites maiores, informe-a opcionalmente.",
+      "defaultModel": "auto",
+      "fallbackModels": [
+        "auto",
+        "auto-fast",
+        "auto-chat"
+      ],
+      "models": [
+        {
+          "id": "auto",
+          "name": "⚡ Auto (Motor Free.ai · Rápido, thinking off · Recomendado)"
+        },
+        {
+          "id": "auto-fast",
+          "name": "Auto Fast (Menor latência · thinking off)"
+        },
+        {
+          "id": "auto-chat",
+          "name": "Auto Chat (Geral · thinking off)"
+        },
+        {
+          "id": "auto-coding",
+          "name": "Auto Coding (Estruturado · thinking off)"
+        },
+        {
+          "id": "auto-reasoning",
+          "name": "Auto Reasoning (Raciocínio passo a passo · thinking on)"
+        }
+      ]
+    },
     "pollinations": {
       "id": "pollinations",
       "name": "Pollinations AI (Nuvem · SEM API Key / Zero Config)",
@@ -121,14 +161,49 @@
         }
       ]
     },
+    "llamacpp": {
+      "id": "llamacpp",
+      "name": "Local: llama.cpp / llamafile (http://127.0.0.1:8081/v1)",
+      "isLocal": true,
+      "endpoint": "http://127.0.0.1:8081/v1",
+      "requiresKey": false,
+      "allowOptionalKey": true,
+      "defaultTimeoutSec": 120,
+      "keyPlaceholder": "Opcional (preencha apenas se iniciou com --api-key)",
+      "keyUrl": "",
+      "keyHelp": "Roda 100% local via llama-server (llama.cpp) ou llamafile. Informe a Base URL (ex.: http://127.0.0.1:8081/v1) e clique em Testar / Detectar modelos.",
+      "presets": [
+        { "label": "llama.cpp (:8081)", "endpoint": "http://127.0.0.1:8081/v1" },
+        { "label": "llamafile (:8080)", "endpoint": "http://127.0.0.1:8080/v1" },
+        { "label": "LM Studio (:1234)", "endpoint": "http://127.0.0.1:1234/v1" },
+        { "label": "Ollama (:11434)", "endpoint": "http://127.0.0.1:11434/v1" }
+      ],
+      "defaultModel": "local-model",
+      "fallbackModels": [],
+      "models": [
+        {
+          "id": "local-model",
+          "name": "Modelo ativo no servidor (auto)"
+        }
+      ]
+    },
     "custom": {
       "id": "custom",
-      "name": "Local (Ollama / LM Studio · Sem API Key, roda no seu PC)",
-      "endpoint": "http://localhost:11434/v1/chat/completions",
+      "name": "Local: Ollama / Outro OpenAI-Compatible (http://127.0.0.1:11434/v1)",
+      "isLocal": true,
+      "endpoint": "http://127.0.0.1:11434/v1",
       "requiresKey": false,
-      "keyPlaceholder": "Não requer chave para Ollama local",
+      "allowOptionalKey": true,
+      "defaultTimeoutSec": 120,
+      "keyPlaceholder": "Opcional (deixe vazio se o servidor local não exigir chave)",
       "keyUrl": "",
-      "keyHelp": "Não precisa de API Key na nuvem, mas exige que o Ollama ou LM Studio esteja instalado e rodando na sua máquina local.",
+      "keyHelp": "Compatível com Ollama, LM Studio, Jan, vLLM ou qualquer endpoint local OpenAI-compatible (/v1).",
+      "presets": [
+        { "label": "Ollama (:11434)", "endpoint": "http://127.0.0.1:11434/v1" },
+        { "label": "LM Studio (:1234)", "endpoint": "http://127.0.0.1:1234/v1" },
+        { "label": "llama.cpp (:8081)", "endpoint": "http://127.0.0.1:8081/v1" },
+        { "label": "llamafile (:8080)", "endpoint": "http://127.0.0.1:8080/v1" }
+      ],
       "defaultModel": "llama3.2",
       "fallbackModels": [],
       "models": [

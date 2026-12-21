@@ -14,14 +14,14 @@
         <img src="img/ia.png" alt="Logo Prompt Lab" class="logo">
         <div>
           <div class="eyebrow">Laboratório de IA local</div>
-          <h1>Prompt Lab <span class="version-badge">v1.0</span></h1>
+          <h1>Prompt Lab <span class="version-badge">v1.2</span></h1>
           <p class="subtitle">Biblioteca, parâmetros, IA generativa de prompts e testes comparativos.</p>
         </div>
       </div>
       <div class="top-actions">
         <button class="btn" id="themeBtn" type="button" title="Alternar tema claro/escuro">☀ Tema</button>
         <button class="btn" id="historyBtn" type="button" title="Ver histórico recente de testes copiados">🕘 Histórico</button>
-        <button class="btn" id="aiConfigBtn" type="button" title="Configurar provedor de IA (OpenRouter, NVIDIA, Groq, Gemini)">✨ Configurar IA</button>
+        <button class="btn" id="aiConfigBtn" type="button" title="Configurar provedor de IA (OpenRouter, Groq, Gemini, Free.ai, Pollinations, llama.cpp / llamafile, Ollama)">✨ Configurar IA</button>
         <button class="btn" id="exportBtn" type="button">↓ Exportar JSON</button>
         <button class="btn" id="importBtn" type="button">↑ Importar JSON</button>
         <input type="file" id="fileInput" accept="application/json,.json" hidden>
@@ -94,15 +94,15 @@
               <button class="btn small" id="randomBtn" type="button">⤨ Aleatório</button>
             </div>
 
-            <!-- Barra de Expansão de Palavras-Chave com IA (OpenRouter :free) -->
+            <!-- Barra de Expansão de Palavras-Chave com IA Multi-Provedor -->
             <div class="ai-generator-box">
               <div class="ai-generator-head">
                 <span class="ai-generator-title">
-                  <span class="ai-status-dot" id="aiStatusDot" title="Status da API Key OpenRouter"></span>
+                  <span class="ai-status-dot" id="aiStatusDot" title="Status do provedor de IA"></span>
                   ✨ Assistente de Prompt por IA
-                  <span class="muted copyhead-hint" id="aiActiveModelLabel">· OpenRouter Free</span>
+                  <span class="muted copyhead-hint" id="aiActiveModelLabel">· Provedor de IA</span>
                 </span>
-                <button class="btn small ghost" id="aiInlineConfigBtn" type="button">⚙ Configurar chave / modelo</button>
+                <button class="btn small ghost" id="aiInlineConfigBtn" type="button">⚙ Configurar IA / modelo</button>
               </div>
               <div class="ai-generator-controls">
                 <input
@@ -121,6 +121,7 @@
                 <span class="muted text-xs">Ou aplique ao prompt atual:</span>
                 <button class="btn small" id="aiRefineBtn" type="button" title="Enriquece o prompt positivo atual com iluminação, composição e detalhes técnicos">🪄 Refinar / Expandir atual</button>
                 <button class="btn small" id="aiTranslateBtn" type="button" title="Traduz o texto do campo Prompt Positivo de Português para Inglês técnico">🌐 Traduzir PT → EN</button>
+                <button class="btn small danger" id="aiCancelBtn" type="button" hidden>⏹ Cancelar</button>
               </div>
             </div>
 
@@ -218,7 +219,7 @@
         </article>
 
         <p class="foot">
-          Armazenamento local neste navegador (localStorage). Sua chave OpenRouter fica salva apenas localmente e não é incluída nos backups exportados.
+          Armazenamento local neste navegador (localStorage). Suas chaves de API ficam salvas apenas localmente e não são incluídas nos backups exportados.
           Atalhos: <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> copia teste completo ·
           <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">C</span> copia prompt positivo ·
           <span class="kbd">Ctrl</span>+<span class="kbd">K</span> ou <span class="kbd">/</span> busca ·
@@ -249,6 +250,7 @@
             placeholder="Descreva a ideia ou palavras-chave em PT-BR e clique em Gerar…"
           >
           <button type="button" class="btn primary small" id="modalAiGenerateBtn">✨ Gerar campos</button>
+          <button type="button" class="btn danger small" id="modalAiCancelBtn" hidden>⏹ Cancelar</button>
         </div>
       </div>
 
@@ -342,18 +344,51 @@
     </div>
   </div>
 
-  <!-- Modal: Configurar IA Multi-Provedor (OpenRouter, Groq, Gemini, Pollinations, Local) -->
+  <!-- Modal: Configurar IA Multi-Provedor (Nuvem e Local: llama.cpp / llamafile / Ollama) -->
   <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
     <div class="modal">
       <h2 id="aiModalTitle">✨ Configurar Assistente de IA</h2>
       <p class="muted text-xs">
-        Escolha seu provedor gratuito preferido (<strong>OpenRouter</strong>, <strong>Groq</strong>, <strong>Google Gemini</strong>, <strong>Pollinations sem chave</strong> ou <strong>Ollama Local</strong>).
-        Todos funcionam 100% no navegador sem precisar de Node.js no servidor.
+        Use modelos na nuvem (<strong>OpenRouter</strong>, <strong>Groq</strong>, <strong>Google Gemini</strong>, <strong>Free.ai</strong>, <strong>Pollinations</strong>) ou <strong>100% locais</strong> com <strong>llama.cpp (llama-server)</strong>, <strong>llamafile</strong>, <strong>LM Studio</strong> ou <strong>Ollama</strong>.
       </p>
       <form id="aiForm">
         <div class="formrow">
           <label class="label" for="formAiProvider">Provedor de IA *</label>
           <select class="field" id="formAiProvider"></select>
+        </div>
+
+        <div class="formrow" id="aiAdvancedRow" hidden>
+          <label class="label" for="formAiEndpoint">Base URL / Endpoint do Servidor Local</label>
+          <div class="ai-presets" id="aiLocalPresets"></div>
+          <div class="grid2">
+            <div>
+              <input
+                class="field"
+                type="text"
+                inputmode="url"
+                id="formAiEndpoint"
+                placeholder="http://127.0.0.1:8081/v1"
+                spellcheck="false"
+              >
+            </div>
+            <div>
+              <input
+                class="field"
+                type="number"
+                id="formAiTimeout"
+                min="5"
+                max="600"
+                step="5"
+                value="120"
+                aria-label="Timeout em segundos"
+                title="Tempo limite máximo em segundos para resposta do servidor local"
+              >
+            </div>
+          </div>
+          <p class="help">
+            Aceita <code>http://127.0.0.1:8081</code>, <code>.../v1</code> ou <code>.../v1/chat/completions</code>. Campo à direita: timeout em segundos (padrão 120s).
+          </p>
+          <div id="localProbeStatus" class="probe-status" role="status" hidden></div>
         </div>
 
         <div class="formrow" id="aiKeyRow">
@@ -387,19 +422,8 @@
             spellcheck="false"
           >
           <p class="help">
-            Ao selecionar um modelo na lista acima (como o <strong>Auto Free Router</strong>), este campo é limpo automaticamente. Se um modelo gratuito falhar ou der 404, o sistema tenta o próximo modelo disponível automaticamente.
+            Ao selecionar um modelo na lista acima, este campo é limpo automaticamente. Em servidores locais, use "Testar conexão &amp; detectar modelos" para carregar o modelo ativo.
           </p>
-        </div>
-
-        <div class="formrow" id="aiAdvancedRow" hidden>
-          <label class="label" for="formAiEndpoint">Endpoint da API Local</label>
-          <input
-            class="field"
-            type="url"
-            id="formAiEndpoint"
-            placeholder="http://localhost:11434/v1/chat/completions"
-            spellcheck="false"
-          >
         </div>
 
         <div class="modal-footer modal-footer-between">

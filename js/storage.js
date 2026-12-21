@@ -1,7 +1,8 @@
 /**
  * @file storage.js
  * Gerencia o estado persistente no localStorage, cache em memória, sessão de trabalho,
- * histórico de testes copiados, configurações multi-provedor de IA (OpenRouter, NVIDIA, Groq, Gemini, Custom)
+ * histórico de testes copiados, configurações multi-provedor de IA
+ * (OpenRouter, Groq, Gemini, Pollinations, llama.cpp/llamafile e Ollama/Custom)
  * e importação/exportação JSON.
  */
 
@@ -100,7 +101,7 @@ export class AppStore {
       ? validObj.testHistory.slice(0, MAX_HISTORY_ITEMS)
       : [];
 
-    // Configurações Multi-Provedor de IA (OpenRouter, NVIDIA, Groq, Gemini, Custom)
+    // Configurações Multi-Provedor de IA (OpenRouter, Groq, Gemini, Pollinations, llama.cpp/llamafile, Custom)
     const savedAi = safeParse(localStorage.getItem(AI_STORAGE_KEY), {});
     const validAi =
       savedAi && typeof savedAi === 'object' && !Array.isArray(savedAi)
@@ -113,6 +114,22 @@ export class AppStore {
         ? validAi.providers
         : {};
 
+    const savedCachedByProvider =
+      validAi.cachedModelsByProvider &&
+      typeof validAi.cachedModelsByProvider === 'object' &&
+      !Array.isArray(validAi.cachedModelsByProvider)
+        ? { ...validAi.cachedModelsByProvider }
+        : {};
+
+    // Migração retrocompatível do antigo campo único `cachedFreeModels` (OpenRouter)
+    if (
+      !Array.isArray(savedCachedByProvider.openrouter) &&
+      Array.isArray(validAi.cachedFreeModels) &&
+      validAi.cachedFreeModels.length > 0
+    ) {
+      savedCachedByProvider.openrouter = validAi.cachedFreeModels;
+    }
+
     this.aiSettings = {
       activeProvider:
         typeof validAi.activeProvider === 'string' &&
@@ -122,6 +139,7 @@ export class AppStore {
       cachedFreeModels: Array.isArray(validAi.cachedFreeModels)
         ? validAi.cachedFreeModels
         : null,
+      cachedModelsByProvider: savedCachedByProvider,
       providers: {}
     };
 
@@ -137,6 +155,7 @@ export class AppStore {
           ? validAi.model
           : '';
 
+      const savedTimeout = Number(existing.timeoutSec);
       this.aiSettings.providers[provId] = {
         apiKey:
           typeof existing.apiKey === 'string' ? existing.apiKey : legacyKey,
@@ -147,7 +166,11 @@ export class AppStore {
         customEndpoint:
           typeof existing.customEndpoint === 'string'
             ? existing.customEndpoint
-            : ''
+            : '',
+        timeoutSec:
+          Number.isFinite(savedTimeout) && savedTimeout >= 5
+            ? savedTimeout
+            : provDef.defaultTimeoutSec || (provDef.isLocal ? 120 : 45)
       };
     }
 
@@ -171,11 +194,16 @@ export class AppStore {
   getAiProviderSettings(providerId = this.aiSettings.activeProvider) {
     const def = this.getAiProviderDefinition(providerId);
     const saved = this.aiSettings.providers?.[providerId] || {};
+    const timeoutSec = Number(saved.timeoutSec);
     return {
       providerId: def?.id || providerId,
       apiKey: saved.apiKey || '',
       model: saved.model || def?.defaultModel || '',
-      customEndpoint: saved.customEndpoint || ''
+      customEndpoint: saved.customEndpoint || '',
+      timeoutSec:
+        Number.isFinite(timeoutSec) && timeoutSec >= 5
+          ? timeoutSec
+          : def?.defaultTimeoutSec || (def?.isLocal ? 120 : 45)
     };
   }
 
@@ -186,12 +214,14 @@ export class AppStore {
    * @param {string} [params.providerId]
    * @param {Object} [params.settings]
    * @param {Array} [params.cachedFreeModels]
+   * @param {Array} [params.cachedModels]
    */
   saveAiProviderSettings({
     activeProvider,
     providerId,
     settings,
-    cachedFreeModels
+    cachedFreeModels,
+    cachedModels
   }) {
     if (activeProvider && this.aiConfig?.providers?.[activeProvider]) {
       this.aiSettings.activeProvider = activeProvider;
@@ -202,8 +232,15 @@ export class AppStore {
         ...settings
       };
     }
+    if (!this.aiSettings.cachedModelsByProvider) {
+      this.aiSettings.cachedModelsByProvider = {};
+    }
     if (Array.isArray(cachedFreeModels)) {
       this.aiSettings.cachedFreeModels = cachedFreeModels;
+      this.aiSettings.cachedModelsByProvider.openrouter = cachedFreeModels;
+    }
+    if (providerId && Array.isArray(cachedModels)) {
+      this.aiSettings.cachedModelsByProvider[providerId] = cachedModels;
     }
     try {
       localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(this.aiSettings));
@@ -218,6 +255,10 @@ export class AppStore {
    * @param {string} [providerId]
    */
   getAvailableAiModels(providerId = this.aiSettings.activeProvider) {
+    const cachedList = this.aiSettings.cachedModelsByProvider?.[providerId];
+    if (Array.isArray(cachedList) && cachedList.length > 0) {
+      return cachedList;
+    }
     if (
       providerId === 'openrouter' &&
       Array.isArray(this.aiSettings.cachedFreeModels) &&
